@@ -1146,6 +1146,9 @@
         </form>
 
         <div class="flex flex-col gap-2">
+          <button id="btn-auth-open-verify" type="button" class="hidden w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 font-bold text-xs">
+            Ingresar código de verificación
+          </button>
           <button id="btn-auth-go-admin" type="button" class="hidden w-full py-2.5 rounded-xl bg-arcane-500 hover:bg-arcane-400 text-white font-bold text-xs">
             Abrir Panel de Administración
           </button>
@@ -1217,6 +1220,53 @@
     </div>
   </div>
 
+  <!-- User Verification Code Modal -->
+  <div id="verify-code-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+    <div id="verify-code-backdrop" class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+    <div class="relative w-full max-w-md rounded-3xl bg-obsidian-900 border border-obsidian-700 p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-white">Verificar Cuenta</h3>
+            <p class="text-xs text-gray-400">Ingresa el código que te entregó el administrador</p>
+          </div>
+        </div>
+        <button id="btn-close-verify-modal" type="button" class="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-obsidian-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-gray-300 leading-relaxed">
+        Tu cuenta ya se guardó localmente en este dispositivo. Para vincular tu ID oficial y publicarla en la tienda, pega el código de verificación del administrador:
+      </p>
+
+      <form id="verify-code-form" class="space-y-3">
+        <div class="p-3.5 rounded-2xl bg-obsidian-800/80 border border-obsidian-700 space-y-2">
+          <label class="block text-xs font-bold text-white">Cargar archivo <code class="text-gold-400">llave.bin</code></label>
+          <input id="verify-file-input" type="file"
+            class="w-full text-xs text-gray-300 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-gold-500 file:text-obsidian-950 hover:file:bg-gold-400 cursor-pointer" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">O pega el código de la llave</label>
+          <input id="verify-code-input" type="text" required placeholder="MAJ1.USR-XXXXXX...."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs font-mono text-white focus:outline-none focus:border-gold-500" />
+        </div>
+        <p id="verify-code-error" class="hidden text-xs text-rose-400 font-medium"></p>
+        <div class="flex gap-2.5 pt-1">
+          <button type="button" id="btn-skip-verify" class="px-4 py-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs font-semibold text-gray-300">
+            Más tarde
+          </button>
+          <button type="submit" id="btn-submit-verify" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 font-bold text-xs">
+            Verificar y Publicar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -1232,7 +1282,6 @@
       postsPath: "publicaciones.json",
       configPath: "config.json",
       usersPath: "usuarios.json",
-      usersApiUrl: "",
       githubOwner: "majestic-tcg",
       githubRepo: "catalog",
       githubBranch: "main",
@@ -2533,8 +2582,57 @@
       }
     }
 
-    async function pushSingleJsonToGitHub(filePath, dataObj) {
-      const token = getGitHubToken().trim();
+    async function deriveInviteAesKey(randomId) {
+      const raw = new TextEncoder().encode(String(randomId).trim() + "::MAJESTIC_TCG_2026");
+      const hash = await crypto.subtle.digest("SHA-256", raw);
+      return crypto.subtle.importKey("raw", hash, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+    }
+
+    async function encryptTokenWithId(randomId, rawToken) {
+      const key = await deriveInviteAesKey(randomId);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const cipherBuf = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        key,
+        new TextEncoder().encode(rawToken.trim())
+      );
+      const toB64 = u8 => btoa(String.fromCharCode(...u8));
+      return `MAJ1.${randomId}.${toB64(iv)}.${toB64(new Uint8Array(cipherBuf))}`;
+    }
+
+    function downloadKeyBinFile(contentStr, filename = "llave.bin") {
+      const bytes = new TextEncoder().encode(contentStr);
+      const blob = new Blob([bytes], { type: "application/octet-stream" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function decryptTokenWithCode(codeStr) {
+      const parts = String(codeStr || "").trim().split(".");
+      if (parts.length !== 4 || parts[0] !== "MAJ1") {
+        throw new Error("Formato de código inválido.");
+      }
+      const [, randomId, ivB64, cipherB64] = parts;
+      const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+      const key = await deriveInviteAesKey(randomId);
+      const plainBuf = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: fromB64(ivB64) },
+        key,
+        fromB64(cipherB64)
+      );
+      const token = new TextDecoder().decode(plainBuf);
+      if (!token) throw new Error("Llave vacía en el código.");
+      return { randomId, token };
+    }
+
+    async function pushSingleJsonToGitHub(filePath, dataObj, overrideToken = "") {
+      const token = (overrideToken || getGitHubToken()).trim();
       const owner = (dbConfig.githubOwner || "").trim();
       const repo = (dbConfig.githubRepo || "").trim();
       const branch = (dbConfig.githubBranch || "main").trim();
@@ -3721,7 +3819,29 @@
               </form>
             </div>
 
-            <div class="lg:col-span-2 space-y-2.5">
+            <div class="lg:col-span-2 space-y-3">
+              <div class="p-4 rounded-2xl bg-obsidian-800/70 border border-emerald-500/30 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 class="font-bold text-white text-sm">Llave de verificación para usuario</h4>
+                    <p class="text-[11px] text-gray-400">Genera un ID único + tu llave encriptada y descarga <code class="text-gold-400">llave.bin</code>.</p>
+                  </div>
+                  <button type="button" id="btn-gen-verify-code" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 font-bold text-xs">
+                    Generar llave de encriptado
+                  </button>
+                </div>
+                <div id="gen-verify-result" class="${adminState.lastGeneratedCode ? '' : 'hidden'} p-3 rounded-xl bg-obsidian-950 border border-obsidian-700 space-y-1.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span class="text-emerald-400 font-bold">ID asignado: <span id="gen-verify-id">${adminState.lastGeneratedId || ''}</span></span>
+                    <div class="flex gap-1.5">
+                      <button type="button" id="btn-download-verify-bin" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-semibold">Descargar llave.bin</button>
+                      <button type="button" id="btn-copy-verify-code" class="px-2.5 py-1 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-gold-400 font-semibold">Copiar</button>
+                    </div>
+                  </div>
+                  <p id="gen-verify-code-text" class="text-[11px] font-mono text-gray-200 break-all select-all">${adminState.lastGeneratedCode || ''}</p>
+                </div>
+              </div>
+
               ${adminState.users.map(u => `
                 <div class="p-4 rounded-2xl bg-obsidian-800/60 border border-obsidian-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div class="flex items-center gap-3 min-w-0">
@@ -3733,7 +3853,7 @@
                         <p class="font-bold text-white text-sm truncate">${u.name} <span class="text-xs text-gray-400">(@${u.username})</span></p>
                         ${u.tag ? `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase border ${getUserTagClass(u.tag)}">${u.tag}</span>` : ''}
                       </div>
-                      <p class="text-xs text-gray-400 mt-0.5">${u.phone || u.contact || 'Sin teléfono'} · <span class="${u.status === 'Activo' ? 'text-emerald-400' : 'text-rose-400'}">${u.status}</span></p>
+                      <p class="text-xs text-gray-400 mt-0.5">${u.phone || u.contact || 'Sin teléfono'} · <span class="${u.status === 'Activo' ? 'text-emerald-400' : 'text-rose-400'}">${u.status}</span> · <span class="font-mono text-[10px] text-gray-500">ID: ${u.id}</span>${u.verified ? ' <span class="text-emerald-400 font-semibold">✓ Verificado</span>' : ''}</p>
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -3945,11 +4065,6 @@
 
               <div id="db-github-fields" class="space-y-3">
                 <div>
-                  <label class="block text-[11px] text-gray-400 mb-1">URL del servidor Render para cuentas y avatares (opcional)</label>
-                  <input id="db-users-api-url" type="url" placeholder="https://tu-servicio.onrender.com" value="${dbConfig.usersApiUrl || ''}"
-                    class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white" />
-                </div>
-                <div>
                   <label class="block text-[11px] text-gray-400 mb-1">Llave de acceso (<code class="text-gold-400">llave.txt</code>)</label>
                   <div class="flex items-center gap-2">
                     <input id="db-gh-token" type="password" placeholder="Carga tu archivo llave.txt" value="${getGitHubToken()}"
@@ -4160,7 +4275,28 @@
           renderAdminTabContent();
         }
         // Usuarios
-        else if (t.dataset.usrEdit) {
+        else if (t.id === "btn-gen-verify-code") {
+          const tok = getGitHubToken().trim();
+          if (!tok) {
+            showToast("Primero carga tu llave.txt en Base de Datos", "error");
+            return;
+          }
+          const randId = "USR-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+          encryptTokenWithId(randId, tok).then(code => {
+            adminState.lastGeneratedId = randId;
+            adminState.lastGeneratedCode = code;
+            downloadKeyBinFile(code, "llave.bin");
+            renderAdminTabContent();
+            showToast(`llave.bin descargada (ID: ${randId})`);
+          }).catch(err => showToast("Error al encriptar: " + err.message, "error"));
+        } else if (t.id === "btn-download-verify-bin") {
+          if (adminState.lastGeneratedCode) {
+            downloadKeyBinFile(adminState.lastGeneratedCode, "llave.bin");
+            showToast("llave.bin descargada");
+          }
+        } else if (t.id === "btn-copy-verify-code") {
+          if (adminState.lastGeneratedCode) copyTextFallback(adminState.lastGeneratedCode);
+        } else if (t.dataset.usrEdit) {
           adminState.editingUserId = t.dataset.usrEdit;
           renderAdminTabContent();
         } else if (t.dataset.usrDel) {
@@ -4607,8 +4743,6 @@
         if (e.target.id !== "admin-db-form") return;
         e.preventDefault();
         dbConfig.provider = "github";
-        const apiUrlEl = document.getElementById("db-users-api-url");
-        if (apiUrlEl) dbConfig.usersApiUrl = apiUrlEl.value.trim().replace(/\/+$/, "");
         const ghTok = (document.getElementById("db-gh-token")?.value || "").trim();
         try {
           localStorage.setItem("majestic_tcg_db_config", JSON.stringify(dbConfig));
@@ -4835,6 +4969,8 @@
           }
         }
 
+        const verifyBtn = document.getElementById("btn-auth-open-verify");
+        if (verifyBtn) verifyBtn.classList.toggle("hidden", Boolean(currentUser.verified));
         const goAdminBtn = document.getElementById("btn-auth-go-admin");
         if (goAdminBtn) goAdminBtn.classList.toggle("hidden", currentUser.role !== "Admin");
       } else {
@@ -4885,37 +5021,23 @@
 
       async function saveUserAvatar(newAvatarUrl) {
         if (!currentUser) return;
-        const apiBase = (dbConfig.usersApiUrl || "").trim().replace(/\/+$/, "");
-        if (apiBase && currentUser.sessionToken) {
-          try {
-            showToast("Guardando avatar...");
-            const res = await fetch(`${apiBase}/api/profile/avatar`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                userId: currentUser.id,
-                username: currentUser.username,
-                sessionToken: currentUser.sessionToken,
-                avatar: newAvatarUrl
-              })
-            });
-            const json = await res.json();
-            if (!res.ok || !json.ok) {
-              showToast(json.error || "No se pudo guardar el avatar en el servidor", "error");
-              return;
-            }
-          } catch (err) {
-            showToast("Error de red al guardar avatar", "error");
-            return;
-          }
-        }
         currentUser.avatar = newAvatarUrl;
         adminState.users = adminState.users.map(u =>
           (u.id === currentUser.id || u.username === currentUser.username) ? { ...u, avatar: newAvatarUrl } : u
         );
         try { localStorage.setItem("majestic_tcg_current_user", JSON.stringify(currentUser)); } catch (e) {}
-        if (!apiBase) persistAdminData();
-        else saveToLocalStorageOnly();
+        if (currentUser.verifyCode) {
+          try {
+            const { randomId, token } = await decryptTokenWithCode(currentUser.verifyCode);
+            if (randomId !== currentUser.id) throw new Error("Llave no corresponde a este usuario");
+            await pushSingleJsonToGitHub(dbConfig.usersPath || "usuarios.json", getUsersSnapshot(), token);
+            saveToLocalStorageOnly();
+          } catch (err) {
+            persistAdminData();
+          }
+        } else {
+          persistAdminData();
+        }
         updateNavAuthUI();
         openAuthModal();
       }
@@ -4978,6 +5100,123 @@
         showToast("Sesión cerrada");
       });
 
+      function openVerifyCodeModal() {
+        const m = document.getElementById("verify-code-modal");
+        if (!m) return;
+        const err = document.getElementById("verify-code-error");
+        if (err) err.classList.add("hidden");
+        const inp = document.getElementById("verify-code-input");
+        if (inp) inp.value = "";
+        m.classList.remove("hidden");
+        m.classList.add("flex");
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeVerifyCodeModal() {
+        const m = document.getElementById("verify-code-modal");
+        if (!m) return;
+        m.classList.add("hidden");
+        m.classList.remove("flex");
+      }
+
+      ["btn-close-verify-modal", "btn-skip-verify", "verify-code-backdrop"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("click", closeVerifyCodeModal);
+      });
+
+      const openVerBtn = document.getElementById("btn-auth-open-verify");
+      if (openVerBtn) openVerBtn.addEventListener("click", () => {
+        closeAuthModal();
+        openVerifyCodeModal();
+      });
+
+      const verifyFileInp = document.getElementById("verify-file-input");
+      if (verifyFileInp) {
+        verifyFileInp.addEventListener("change", async e => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          try {
+            const txt = (await f.text()).trim();
+            const codeInp = document.getElementById("verify-code-input");
+            if (codeInp) codeInp.value = txt;
+            showToast("Archivo " + f.name + " cargado");
+          } catch (err) {
+            showToast("No se pudo leer el archivo", "error");
+          }
+        });
+      }
+
+      const verifyForm = document.getElementById("verify-code-form");
+      if (verifyForm) {
+        verifyForm.addEventListener("submit", async e => {
+          e.preventDefault();
+          const errEl = document.getElementById("verify-code-error");
+          const btn = document.getElementById("btn-submit-verify");
+          errEl.classList.add("hidden");
+          const code = document.getElementById("verify-code-input").value.trim();
+
+          btn.disabled = true;
+          btn.textContent = "Verificando...";
+          try {
+            const { randomId, token } = await decryptTokenWithCode(code);
+            if (!currentUser) throw new Error("No hay una sesión de usuario activa.");
+
+            // Verificar contra usuarios.json en la nube que este ID no pertenezca a otro usuario
+            try {
+              const latestRes = await fetch((dbConfig.usersPath || "usuarios.json") + "?t=" + Date.now(), { cache: "no-store" });
+              if (latestRes.ok) {
+                const latestJson = await latestRes.json();
+                if (Array.isArray(latestJson.users)) {
+                  const takenByOther = latestJson.users.find(u => u.id === randomId && u.username !== currentUser.username);
+                  if (takenByOther) {
+                    throw new Error("Esta llave.bin ya está asociada a otro usuario.");
+                  }
+                  latestJson.users.forEach(ru => {
+                    if (!adminState.users.some(lu => lu.username === ru.username)) {
+                      adminState.users.push(ru);
+                    }
+                  });
+                }
+              }
+            } catch (checkErr) {
+              if (checkErr.message && checkErr.message.includes("asociada")) throw checkErr;
+            }
+
+            const takenLocal = adminState.users.find(u => u.id === randomId && u.username !== currentUser.username);
+            if (takenLocal) {
+              throw new Error("Esta llave.bin ya está asociada a otro usuario.");
+            }
+            if (currentUser.verified && currentUser.id !== randomId) {
+              throw new Error(`Tu cuenta ya está vinculada al ID ${currentUser.id}.`);
+            }
+
+            const oldId = currentUser.id;
+            currentUser.id = randomId;
+            currentUser.verified = true;
+            currentUser.verifyCode = code;
+
+            const idx = adminState.users.findIndex(u => u.id === oldId || u.username === currentUser.username);
+            if (idx >= 0) {
+              adminState.users[idx] = { ...adminState.users[idx], id: randomId, verified: true };
+            }
+
+            await pushSingleJsonToGitHub(dbConfig.usersPath || "usuarios.json", getUsersSnapshot(), token);
+            try { localStorage.setItem("majestic_tcg_current_user", JSON.stringify(currentUser)); } catch (err) {}
+            saveToLocalStorageOnly();
+            saveToIndexedDB(getStoreSnapshot());
+            updateNavAuthUI();
+            closeVerifyCodeModal();
+            showToast(`¡Cuenta verificada y publicada con ID ${randomId}!`);
+          } catch (err) {
+            errEl.textContent = err.message || "Código inválido o error al publicar.";
+            errEl.classList.remove("hidden");
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Verificar y Publicar";
+          }
+        });
+      }
+
       document.getElementById("btn-auth-go-admin").addEventListener("click", () => {
         closeAuthModal();
         adminState.isAuthenticated = true;
@@ -4985,41 +5224,12 @@
         openAdminPanel();
       });
 
-      document.getElementById("user-login-form").addEventListener("submit", async e => {
+      document.getElementById("user-login-form").addEventListener("submit", e => {
         e.preventDefault();
         const errEl = document.getElementById("user-login-error");
         errEl.classList.add("hidden");
-        const identRaw = document.getElementById("login-identifier").value.trim();
-        const ident = identRaw.toLowerCase();
+        const ident = document.getElementById("login-identifier").value.trim().toLowerCase();
         const pass = document.getElementById("login-password").value;
-
-        const apiBase = (dbConfig.usersApiUrl || "").trim().replace(/\/+$/, "");
-        if (apiBase && ident !== ADMIN_CREDS.user) {
-          try {
-            const res = await fetch(`${apiBase}/api/login`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ identifier: identRaw, password: pass })
-            });
-            const json = await res.json();
-            if (res.ok && json.ok && json.user) {
-              currentUser = { ...json.user, sessionToken: json.sessionToken || "" };
-              try { localStorage.setItem("majestic_tcg_current_user", JSON.stringify(currentUser)); } catch (err) {}
-              if (currentUser.role === "Admin") {
-                adminState.isAuthenticated = true;
-                try { localStorage.setItem("majestic_tcg_admin_auth", "1"); } catch (err) {}
-              }
-              updateNavAuthUI();
-              closeAuthModal();
-              showToast(`Bienvenido, ${currentUser.name}`);
-              return;
-            } else if (res.status === 401 || res.status === 403) {
-              errEl.textContent = json.error || "Usuario o contraseña incorrectos.";
-              errEl.classList.remove("hidden");
-              return;
-            }
-          } catch (err) {}
-        }
 
         let matched = adminState.users.find(u => {
           const uName = (u.username || "").toLowerCase();
@@ -5067,7 +5277,7 @@
         showToast(`Bienvenido, ${currentUser.name}`);
       });
 
-      document.getElementById("user-register-form").addEventListener("submit", async e => {
+      document.getElementById("user-register-form").addEventListener("submit", e => {
         e.preventDefault();
         const errEl = document.getElementById("user-reg-error");
         errEl.classList.add("hidden");
@@ -5081,37 +5291,6 @@
           errEl.textContent = "El número de teléfono de Cuba (+53) debe tener 8 dígitos.";
           errEl.classList.remove("hidden");
           return;
-        }
-
-        const apiBase = (dbConfig.usersApiUrl || "").trim().replace(/\/+$/, "");
-        if (apiBase) {
-          try {
-            const res = await fetch(`${apiBase}/api/register`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name, username, phone: phoneDigits, password })
-            });
-            const json = await res.json();
-            if (!res.ok || !json.ok) {
-              errEl.textContent = json.error || "No se pudo crear la cuenta.";
-              errEl.classList.remove("hidden");
-              return;
-            }
-            const created = json.user;
-            adminState.users.push(created);
-            saveToLocalStorageOnly();
-            if (adminState.isAuthenticated && adminState.activeTab === "users") renderAdminTabContent();
-            currentUser = { ...created, sessionToken: json.sessionToken || "" };
-            try { localStorage.setItem("majestic_tcg_current_user", JSON.stringify(currentUser)); } catch (err) {}
-            updateNavAuthUI();
-            closeAuthModal();
-            showToast("¡Cuenta creada con rol Usuario!");
-            return;
-          } catch (err) {
-            errEl.textContent = "No se pudo conectar con el servidor de cuentas.";
-            errEl.classList.remove("hidden");
-            return;
-          }
         }
 
         const fullPhone = "+53 " + phoneDigits;
@@ -5150,7 +5329,8 @@
         try { localStorage.setItem("majestic_tcg_current_user", JSON.stringify(currentUser)); } catch (err) {}
         updateNavAuthUI();
         closeAuthModal();
-        showToast("¡Cuenta creada con rol Usuario!");
+        showToast("¡Cuenta creada localmente! Ingresa el código de verificación.");
+        openVerifyCodeModal();
       });
     }
 
