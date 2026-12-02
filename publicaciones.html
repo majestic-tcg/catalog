@@ -76,7 +76,7 @@
   <div class="bg-gradient-to-r from-obsidian-900 via-obsidian-800 to-obsidian-900 border-b border-obsidian-700/70 text-xs text-gray-300 py-2 px-4 text-center">
     <span class="inline-flex items-center gap-1.5">
       <span class="inline-block w-2 h-2 rounded-full bg-gold-500 animate-pulse"></span>
-      <span>Envío gratis desde <strong class="text-gold-400">$10 USD</strong> · Tasa <a href="https://eltoque.com/tasas-de-cambio-cuba/dolar" target="_blank" rel="noopener" class="underline hover:text-gold-400">elTOQUE</a>: <strong id="top-cup-rate" class="text-gold-400">1 USD = 985 CUP</strong></span>
+      <span>Envío gratis desde <strong class="text-gold-400">$10 USD</strong> · Tasa <a href="https://eltoque.com/tasas-de-cambio-cuba/dolar" target="_blank" rel="noopener" class="underline hover:text-gold-400">elTOQUE</a>: <strong id="top-cup-rate" class="text-gold-400">1 USD = 985 CUP · 1000 CUP = 360 Saldo</strong></span>
     </span>
   </div>
 
@@ -237,7 +237,8 @@
       if (data.cupRate) pubState.cupRate = Number(data.cupRate) || 985;
 
       const rateEl = document.getElementById("top-cup-rate");
-      if (rateEl) rateEl.textContent = `1 USD = ${pubState.cupRate} CUP`;
+      const sRate = data.saldoRate ? Number(data.saldoRate) : 360;
+      if (rateEl) rateEl.textContent = `1 USD = ${pubState.cupRate} CUP · 1000 CUP = ${sRate} Saldo`;
       const activeTheme = pubState.themes.find(t => t.id === pubState.activeThemeId) || pubState.themes[0];
       if (activeTheme) applyTheme(activeTheme);
       renderPosts();
