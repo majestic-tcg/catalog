@@ -5,8 +5,8 @@
       "name": "S:P Little Knight — Secret Rare (1st Ed.)",
       "category": "cartas",
       "categoryLabel": "Cartas Sueltas",
-      "price": 28.5,
-      "stock": 2,
+      "price": 0.5,
+      "stock": 1,
       "badge": "Competitivo",
       "brand": "Yu-Gi-Oh! TCG",
       "specs": {
@@ -219,5 +219,5 @@
       "image": "accesorios.jpg"
     }
   ],
-  "updatedAt": "2026-12-02T15:53:34.533Z"
+  "updatedAt": "2026-12-02T15:55:03.482Z"
 }
