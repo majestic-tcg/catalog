@@ -9,7 +9,7 @@
       "status": "Activo",
       "phone": "+53 50000000",
       "avatar": "",
-      "tag": "Campeón"
+      "tag": "Staff"
     },
     {
       "id": "usr-2",
@@ -34,5 +34,5 @@
       "tag": ""
     }
   ],
-  "updatedAt": "2026-12-02T21:14:19.199Z"
+  "updatedAt": "2026-12-02T21:14:50.727Z"
 }
