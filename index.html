@@ -819,7 +819,7 @@
       <ol class="space-y-2.5 text-sm text-gray-300 list-decimal list-inside">
         <li>Crea un repositorio público en GitHub (por ejemplo, <code class="px-1.5 py-0.5 rounded bg-obsidian-800 text-gold-400">majestic-tcg</code>).</li>
         <li>Sube <code class="px-1.5 py-0.5 rounded bg-obsidian-800 text-gold-400">index.html</code> en la raíz del repositorio junto con <code class="px-1.5 py-0.5 rounded bg-obsidian-800 text-gold-400">publicaciones.html</code>, <code class="px-1.5 py-0.5 rounded bg-obsidian-800 text-gold-400">db.json</code> y tus imágenes en la misma carpeta.</li>
-        <li>Ve a <strong>Settings → Pages</strong>, selecciona la rama <code class="px-1.5 py-0.5 rounded bg-obsidian-800 text-gold-400">master</code> y carpeta <code class="px-1.5 py-0.5 rounded bg-obsidian-800 text-gold-400">/ (root)</code>.</li>
+        <li>Ve a <strong>Settings → Pages</strong>, selecciona la rama <code class="px-1.5 py-0.5 rounded bg-obsidian-800 text-gold-400">main</code> y carpeta <code class="px-1.5 py-0.5 rounded bg-obsidian-800 text-gold-400">/ (root)</code>.</li>
         <li>Personaliza el array <code class="px-1.5 py-0.5 rounded bg-obsidian-800 text-gold-400">PRODUCTS</code> y tu número <code class="px-1.5 py-0.5 rounded bg-obsidian-800 text-gold-400">WHATSAPP_NUMBER</code> dentro del script para actualizar precios o stock.</li>
       </ol>
       <div class="pt-2 flex justify-end">
@@ -1231,9 +1231,9 @@
       postsPath: "publicaciones.json",
       configPath: "config.json",
       usersPath: "usuarios.json",
-      githubOwner: "mangelwar",
-      githubRepo: "majesticstore",
-      githubBranch: "master",
+      githubOwner: "majestic-tcg",
+      githubRepo: "catalog",
+      githubBranch: "main",
       firebaseUrl: "",   // Ej: "https://tu-proyecto-default-rtdb.firebaseio.com"
       supabaseUrl: "",   // Ej: "https://xxxxx.supabase.co"
       supabaseKey: "",   // Anon public key de Supabase
@@ -2339,6 +2339,12 @@
         const parsedCfg = JSON.parse(savedDbCfg);
         dbConfig = { ...DEFAULT_DB_CONFIG, ...parsedCfg };
         if (dbConfig.provider === "resources") dbConfig.provider = "github";
+        if (dbConfig.githubOwner === "mangelwar" || dbConfig.githubRepo === "majesticstore" || dbConfig.githubBranch === "master") {
+          dbConfig.githubOwner = "majestic-tcg";
+          dbConfig.githubRepo = "catalog";
+          dbConfig.githubBranch = "main";
+          localStorage.setItem("majestic_tcg_db_config", JSON.stringify(dbConfig));
+        }
       }
     } catch (e) {}
 
@@ -2513,7 +2519,7 @@
       const token = getGitHubToken().trim();
       const owner = (dbConfig.githubOwner || "").trim();
       const repo = (dbConfig.githubRepo || "").trim();
-      const branch = (dbConfig.githubBranch || "master").trim();
+      const branch = (dbConfig.githubBranch || "main").trim();
       const cleanPath = (filePath || "").trim().replace(/^\/+/, "");
 
       const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${cleanPath}`;
@@ -2567,6 +2573,18 @@
       updateDbStatusBadge();
 
       try {
+        try {
+          const repoMetaRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
+            headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
+          });
+          if (repoMetaRes.ok) {
+            const repoMeta = await repoMetaRes.json();
+            if (repoMeta.default_branch && repoMeta.default_branch !== dbConfig.githubBranch) {
+              dbConfig.githubBranch = repoMeta.default_branch;
+              try { localStorage.setItem("majestic_tcg_db_config", JSON.stringify(dbConfig)); } catch (e) {}
+            }
+          }
+        } catch (e) {}
         const prodFile = (dbConfig.productsPath || "productos.json").trim();
         const postFile = (dbConfig.postsPath || "publicaciones.json").trim();
         const cfgFile = (dbConfig.configPath || "config.json").trim();
@@ -2696,9 +2714,9 @@
     }
 
     async function fetchRepoImages(folderPath = adminState.repoImagesFolder || "") {
-      const owner = (dbConfig.githubOwner || "mangelwar").trim();
-      const repo = (dbConfig.githubRepo || "majesticstore").trim();
-      const branch = (dbConfig.githubBranch || "master").trim();
+      const owner = (dbConfig.githubOwner || "majestic-tcg").trim();
+      const repo = (dbConfig.githubRepo || "catalog").trim();
+      const branch = (dbConfig.githubBranch || "main").trim();
       const token = getGitHubToken().trim();
       const cleanFolder = folderPath.trim().replace(/^\/+|\/+$/g, "");
 
@@ -2738,9 +2756,9 @@
 
     async function uploadImageToRepo(file, folderPath = "") {
       const token = getGitHubToken().trim();
-      const owner = (dbConfig.githubOwner || "mangelwar").trim();
-      const repo = (dbConfig.githubRepo || "majesticstore").trim();
-      const branch = (dbConfig.githubBranch || "master").trim();
+      const owner = (dbConfig.githubOwner || "majestic-tcg").trim();
+      const repo = (dbConfig.githubRepo || "catalog").trim();
+      const branch = (dbConfig.githubBranch || "main").trim();
       if (!token) return { ok: false, error: "Falta tu GitHub Token en Base de Datos (puedes cargarlo con llave.txt)." };
 
       const cleanFolder = folderPath.trim().replace(/^\/+|\/+$/g, "");
@@ -2786,9 +2804,9 @@
 
     async function deleteImageFromRepo(imgPath, sha) {
       const token = getGitHubToken().trim();
-      const owner = (dbConfig.githubOwner || "mangelwar").trim();
-      const repo = (dbConfig.githubRepo || "majesticstore").trim();
-      const branch = (dbConfig.githubBranch || "master").trim();
+      const owner = (dbConfig.githubOwner || "majestic-tcg").trim();
+      const repo = (dbConfig.githubRepo || "catalog").trim();
+      const branch = (dbConfig.githubBranch || "main").trim();
       if (!token) return { ok: false, error: "Falta tu GitHub Token en Base de Datos." };
 
       const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${imgPath}`;
@@ -3821,9 +3839,9 @@
               <div class="space-y-1">
                 <h4 class="font-bold text-white text-sm flex items-center gap-2">
                   <i data-lucide="images" class="w-4 h-4 text-gold-400"></i>
-                  <span>Gestor de Imágenes del Repositorio (${dbConfig.githubOwner || 'mangelwar'}/${dbConfig.githubRepo || 'majesticstore'})</span>
+                  <span>Gestor de Imágenes del Repositorio (${dbConfig.githubOwner || 'majestic-tcg'}/${dbConfig.githubRepo || 'catalog'})</span>
                 </h4>
-                <p class="text-xs text-gray-400">Sube o elimina imágenes directamente en tu rama <code class="text-gold-400">${dbConfig.githubBranch || 'master'}</code>. Luego podrás elegirlas desde cualquier formulario.</p>
+                <p class="text-xs text-gray-400">Sube o elimina imágenes directamente en tu rama <code class="text-gold-400">${dbConfig.githubBranch || 'main'}</code>. Luego podrás elegirlas desde cualquier formulario.</p>
                 ${!hasToken ? '<p class="text-[11px] text-amber-300 font-semibold">Nota: Para subir o eliminar imágenes, carga tu token en Base de Datos (con <strong>llave.txt</strong>).</p>' : ''}
               </div>
               <div class="flex flex-wrap items-center gap-2">
@@ -4983,9 +5001,9 @@
 
     async function uploadBytesToRepo(targetPath, uint8Bytes, commitMessage = "") {
       const token = getGitHubToken().trim();
-      const owner = (dbConfig.githubOwner || "mangelwar").trim();
-      const repo = (dbConfig.githubRepo || "majesticstore").trim();
-      const branch = (dbConfig.githubBranch || "master").trim();
+      const owner = (dbConfig.githubOwner || "majestic-tcg").trim();
+      const repo = (dbConfig.githubRepo || "catalog").trim();
+      const branch = (dbConfig.githubBranch || "main").trim();
       if (!token) return { ok: false, error: "Falta tu llave de acceso (cárgala en Base de Datos con llave.txt)." };
 
       const cleanPath = targetPath.trim().replace(/^\/+/, "");
