@@ -236,7 +236,7 @@
   <div class="bg-gradient-to-r from-obsidian-900 via-obsidian-800 to-obsidian-900 border-b border-obsidian-700/70 text-xs text-gray-300 py-2 px-4 text-center">
     <span class="inline-flex items-center gap-1.5">
       <span class="inline-block w-2 h-2 rounded-full bg-gold-500 animate-pulse"></span>
-      <span>Envío gratis desde <strong class="text-gold-400">$10 USD</strong> · Tasa <a href="https://eltoque.com/tasas-de-cambio-cuba/dolar" target="_blank" rel="noopener" class="underline hover:text-gold-400">elTOQUE</a>: <strong id="top-cup-rate" class="text-gold-400">1 USD = 985 CUP · 1000 CUP = 360 Saldo</strong></span>
+      <span>Envío gratis desde <strong class="text-gold-400">$10 USD</strong> · Tasa <a href="https://eltoque.com/tasas-de-cambio-cuba/dolar" target="_blank" rel="noopener" class="underline hover:text-gold-400">elTOQUE</a>: <strong id="top-cup-rate" class="text-gold-400">1 USD = 985 CUP · 360 Saldo = 1000 CUP</strong></span>
     </span>
   </div>
 
@@ -1240,8 +1240,14 @@
       </div>
 
       <p class="text-xs text-gray-300 leading-relaxed">
-        Tu cuenta ya se guardó localmente en este dispositivo. Para vincular tu ID oficial y publicarla en la tienda, pega el código de verificación del administrador:
+        Tu cuenta ya se guardó localmente en este dispositivo. Para vincular tu ID oficial y publicarla en la tienda, solicita tu <code class="text-gold-400">llave.bin</code> al administrador y cárgala aquí:
       </p>
+
+      <button id="btn-request-verify-key" type="button"
+        class="w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center justify-center gap-2 transition-colors">
+        <i data-lucide="message-circle" class="w-4 h-4"></i>
+        <span>Solicitar llave de verificación al Admin (+53 58774399)</span>
+      </button>
 
       <form id="verify-code-form" class="space-y-3">
         <div class="p-3.5 rounded-2xl bg-obsidian-800/80 border border-obsidian-700 space-y-2">
@@ -1357,9 +1363,9 @@
 
     function formatSaldo(usd) {
       const cupRate = Number(adminState?.cupRate || 985);
-      const saldoPer1000 = Number(adminState?.saldoRate || 360);
+      const cupFor360 = Number(adminState?.saldoCupValue || 1000);
       const cup = Number(usd || 0) * cupRate;
-      const saldo = Math.round(cup * (saldoPer1000 / 1000));
+      const saldo = Math.round(cup * (360 / cupFor360));
       return saldo.toLocaleString("es-CU") + " Saldo";
     }
 
@@ -2348,7 +2354,7 @@
       themes: JSON.parse(JSON.stringify(DEFAULT_THEMES)),
       activeThemeId: "obsidian-gold",
       cupRate: 985,
-      saldoRate: 360
+      saldoCupValue: 1000
     };
 
     try {
@@ -2388,8 +2394,8 @@
       if (savedActiveTheme) adminState.activeThemeId = savedActiveTheme;
       const savedCupRate = localStorage.getItem("majestic_tcg_cup_rate");
       if (savedCupRate && Number(savedCupRate) > 0) adminState.cupRate = Number(savedCupRate);
-      const savedSaldoRate = localStorage.getItem("majestic_tcg_saldo_rate");
-      if (savedSaldoRate && Number(savedSaldoRate) > 0) adminState.saldoRate = Number(savedSaldoRate);
+      const savedSaldoCup = localStorage.getItem("majestic_tcg_saldo_cup");
+      if (savedSaldoCup && Number(savedSaldoCup) > 0) adminState.saldoCupValue = Number(savedSaldoCup);
     } catch (e) {}
 
     // =========================================================
@@ -2424,7 +2430,7 @@
         themes: adminState.themes,
         activeThemeId: adminState.activeThemeId,
         cupRate: adminState.cupRate,
-        saldoRate: adminState.saldoRate,
+        saldoCupValue: adminState.saldoCupValue,
         updatedAt: new Date().toISOString()
       };
     }
@@ -2443,7 +2449,7 @@
         themes: adminState.themes,
         activeThemeId: adminState.activeThemeId,
         cupRate: adminState.cupRate,
-        saldoRate: adminState.saldoRate,
+        saldoCupValue: adminState.saldoCupValue,
         updatedAt: new Date().toISOString()
       };
     }
@@ -2470,7 +2476,7 @@
       if (Array.isArray(snap.themes) && snap.themes.length > 0) adminState.themes = snap.themes;
       if (snap.activeThemeId) adminState.activeThemeId = snap.activeThemeId;
       if (snap.cupRate && Number(snap.cupRate) > 0) adminState.cupRate = Number(snap.cupRate);
-      if (snap.saldoRate && Number(snap.saldoRate) > 0) adminState.saldoRate = Number(snap.saldoRate);
+      if (snap.saldoCupValue && Number(snap.saldoCupValue) > 0) adminState.saldoCupValue = Number(snap.saldoCupValue);
 
       applyTheme(getActiveTheme());
       updateTopCupRateLabel();
@@ -2496,7 +2502,7 @@
         localStorage.setItem("majestic_tcg_themes", JSON.stringify(adminState.themes));
         localStorage.setItem("majestic_tcg_active_theme", adminState.activeThemeId);
         localStorage.setItem("majestic_tcg_cup_rate", String(adminState.cupRate));
-        localStorage.setItem("majestic_tcg_saldo_rate", String(adminState.saldoRate));
+        localStorage.setItem("majestic_tcg_saldo_cup", String(adminState.saldoCupValue));
       } catch (e) {}
     }
 
@@ -3064,7 +3070,7 @@
 
     function updateTopCupRateLabel() {
       const el = document.getElementById("top-cup-rate");
-      if (el) el.textContent = `1 USD = ${adminState.cupRate} CUP · 1000 CUP = ${adminState.saldoRate} Saldo`;
+      if (el) el.textContent = `1 USD = ${adminState.cupRate} CUP · 360 Saldo = ${adminState.saldoCupValue} CUP`;
     }
 
     function getActiveTheme() {
@@ -3443,18 +3449,20 @@
               <form id="admin-rate-form" class="p-3.5 rounded-2xl bg-obsidian-800/70 border border-obsidian-700 flex flex-wrap items-center justify-between gap-3">
                 <div class="text-xs">
                   <span class="font-bold text-white block">Tasas de cambio (CUP y Saldo móvil)</span>
-                  <span class="text-gray-400">1 USD → CUP · 1000 CUP → Saldo móvil</span>
+                  <span class="text-gray-400">1 USD → CUP · 360 Saldo móvil → CUP</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <label class="inline-flex items-center gap-1 text-[11px] text-gray-300">
-                    <span>CUP:</span>
+                    <span>1 USD =</span>
                     <input id="admin-cup-rate-input" type="number" min="1" step="0.5" value="${adminState.cupRate}"
                       class="w-20 px-2.5 py-1.5 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs font-bold text-gold-400" />
+                    <span>CUP</span>
                   </label>
                   <label class="inline-flex items-center gap-1 text-[11px] text-gray-300">
-                    <span>Saldo/1000:</span>
-                    <input id="admin-saldo-rate-input" type="number" min="1" step="1" value="${adminState.saldoRate}"
+                    <span>360 Saldo =</span>
+                    <input id="admin-saldo-cup-input" type="number" min="1" step="10" value="${adminState.saldoCupValue}"
                       class="w-20 px-2.5 py-1.5 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs font-bold text-sky-400" />
+                    <span>CUP</span>
                   </label>
                   <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs">Aplicar</button>
                 </div>
@@ -4350,14 +4358,14 @@
 
         if (fid === "admin-rate-form") {
           const val = parseFloat(document.getElementById("admin-cup-rate-input").value);
-          const sVal = parseFloat(document.getElementById("admin-saldo-rate-input")?.value || adminState.saldoRate);
+          const sCup = parseFloat(document.getElementById("admin-saldo-cup-input")?.value || adminState.saldoCupValue);
           if (val > 0) adminState.cupRate = val;
-          if (sVal > 0) adminState.saldoRate = sVal;
+          if (sCup > 0) adminState.saldoCupValue = sCup;
           persistAdminData();
           updateTopCupRateLabel();
           renderProducts();
           renderCart();
-          showToast(`Tasas actualizadas: 1 USD = ${adminState.cupRate} CUP · 1000 CUP = ${adminState.saldoRate} Saldo`);
+          showToast(`Tasas actualizadas: 1 USD = ${adminState.cupRate} CUP · 360 Saldo = ${adminState.saldoCupValue} CUP`);
         } else if (fid === "admin-product-form") {
           const cat = document.getElementById("ap-cat").value;
           const catObj = adminState.categories.find(c => c.id === cat);
@@ -5129,6 +5137,22 @@
         closeAuthModal();
         openVerifyCodeModal();
       });
+
+      const reqKeyBtn = document.getElementById("btn-request-verify-key");
+      if (reqKeyBtn) {
+        reqKeyBtn.addEventListener("click", () => {
+          const uName = currentUser ? currentUser.name : "Usuario";
+          const uNick = currentUser ? currentUser.username : "";
+          const uPhone = currentUser ? (currentUser.phone || currentUser.contact || "") : "";
+          const msg = [
+            "Hola Admin, solicito mi llave de verificación (llave.bin) para MAJESTIC TCG:",
+            `• Nombre: ${uName}`,
+            uNick ? `• Usuario: @${uNick}` : "",
+            uPhone ? `• Teléfono: ${uPhone}` : ""
+          ].filter(Boolean).join("\n");
+          window.open(`https://wa.me/5358774399?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+        });
+      }
 
       const verifyFileInp = document.getElementById("verify-file-input");
       if (verifyFileInp) {
