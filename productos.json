@@ -6,18 +6,17 @@
       "category": "cartas",
       "categoryLabel": "Cartas Sueltas",
       "price": 28.5,
-      "stock": 3,
+      "stock": 2,
       "badge": "Competitivo",
       "brand": "Yu-Gi-Oh! TCG",
       "specs": {
-        "Estado": "Near Mint (NM)",
-        "Rareza": "Secret Rare",
-        "Idioma": "Inglés",
-        "Protección": "Incluye Toploader"
+        "Categoría": "Cartas Sueltas",
+        "Garantía": "Original verificado"
       },
       "description": "Staple de Extra Deck indispensable en el formato actual. Verificada original y enviada con doble protección.",
       "image": "https://images.ygoprodeck.com/images/cards/29301450.jpg",
-      "rarity": "Secret Rare"
+      "rarity": "Secret Rare",
+      "visible": true
     },
     {
       "id": "ygo-card-02",
@@ -220,5 +219,5 @@
       "image": "accesorios.jpg"
     }
   ],
-  "updatedAt": "2026-12-01T16:31:26.000Z"
+  "updatedAt": "2026-12-02T15:53:34.533Z"
 }
