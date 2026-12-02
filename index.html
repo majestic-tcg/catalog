@@ -4232,7 +4232,7 @@
             rarity: document.getElementById("ap-rarity") ? document.getElementById("ap-rarity").value : "",
             brand: document.getElementById("ap-brand").value.trim() || "Majestic",
             visible: document.getElementById("ap-visible").checked,
-            specs: { "Categoría": catLabel, "Garantía": "Original verificado" },
+            specs: { ...(adminState.editingProductId ? (PRODUCTS.find(x => x.id === adminState.editingProductId)?.specs || {}) : {}), "Categoría": catLabel, ...(document.getElementById("ap-rarity")?.value ? { "Rareza": document.getElementById("ap-rarity").value } : {}) },
             description: document.getElementById("ap-desc").value.trim() || "Producto disponible en tienda.",
             image: imgVal
           };
@@ -4439,20 +4439,23 @@
           if (nt) nt.checked = e.target.value.startsWith("http");
         } else if (e.target.id === "ap-rarity") {
           const newRarity = e.target.value;
-          const catVal = document.getElementById("ap-cat")?.value;
-          if (!newRarity || catVal !== "cartas") return;
+          if (!newRarity) return;
           const edProd = adminState.editingProductId ? PRODUCTS.find(x => x.id === adminState.editingProductId) : null;
-          const cardName = (document.getElementById("ap-name")?.value || "").split("—")[0].trim();
+          const cardName = (document.getElementById("ap-name")?.value || "").split(/\s+[—–-]\s+/)[0].trim();
           const code = (edProd?.specs?.["Código"] || (edProd?.id || "").replace(/^ygo-/, "")).replace(/\D/g, "");
           if (!code && !cardName) return;
           showToast(`Buscando precio TCGPlayer (${newRarity})...`);
           fetchTcgPriceForCardByRarity({ code, name: cardName }, newRarity).then(price => {
             if (price > 0) {
               const priceInp = document.getElementById("ap-price");
-              if (priceInp) priceInp.value = price.toFixed(2);
+              if (priceInp) {
+                priceInp.value = price.toFixed(2);
+                priceInp.classList.add("border-emerald-400");
+                setTimeout(() => priceInp.classList.remove("border-emerald-400"), 1500);
+              }
               showToast(`Precio TCGPlayer (${newRarity}): $${price.toFixed(2)}`);
             } else {
-              showToast("No se encontró precio específico para esa rareza", "error");
+              showToast("No se encontró precio en TCGPlayer para esa carta/rareza", "error");
             }
           });
         } else if (e.target.dataset.apQuickRarity) {
@@ -4465,7 +4468,7 @@
           prod.specs["Rareza"] = newRarity;
           persistAdminData();
           renderProducts();
-          const cardName = (prod.name || "").split("—")[0].trim();
+          const cardName = (prod.name || "").split(/\s+[—–-]\s+/)[0].trim();
           const code = (prod.specs["Código"] || (prod.id || "").replace(/^ygo-/, "")).replace(/\D/g, "");
           showToast(`Actualizando precio TCGPlayer (${newRarity})...`);
           fetchTcgPriceForCardByRarity({ code, name: cardName }, newRarity).then(price => {
@@ -5418,8 +5421,8 @@
           if (rKey.includes("secret")) return sr.includes("secret") && !sr.includes("quarter") && !sr.includes("platinum");
           if (rKey.includes("ultra")) return sr.includes("ultra");
           if (rKey.includes("super")) return sr.includes("super");
-          if (rKey === "rare") return sr === "rare";
-          if (rKey.includes("common")) return sr.includes("common");
+          if (rKey === "rare") return sr === "rare" || sr.includes("starfoil") || sr.includes("mosaic") || sr.includes("shatterfoil");
+          if (rKey.includes("common")) return sr.includes("common") || sr.includes("short print");
           return sr.includes(rKey);
         });
         const prices = matches.map(m => parseFloat(m.set_price)).filter(v => Number.isFinite(v) && v > 0);
@@ -5433,26 +5436,29 @@
     async function fetchTcgPriceForCardByRarity(cardInfo, rarity) {
       const code = (cardInfo.code || "").replace(/\D/g, "");
       const name = (cardInfo.name || "").trim();
-      let url = "";
-      if (code) url = `https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${encodeURIComponent(code)}`;
-      else if (name) url = `https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(name)}`;
-      else return 0;
-
-      try {
-        let res = await fetch(url);
-        if (!res.ok && code && name) {
-          res = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(name)}`);
-        }
-        if (!res.ok) return 0;
-        const json = await res.json();
-        const c = Array.isArray(json.data) && json.data[0] ? json.data[0] : null;
-        if (!c) return 0;
-        const baseTcg = c.card_prices && c.card_prices[0] ? parseFloat(c.card_prices[0].tcgplayer_price) : 0;
-        const validBase = Number.isFinite(baseTcg) && baseTcg > 0 ? baseTcg : 0;
-        return matchSetRarityPrice(c.card_sets || [], rarity, validBase);
-      } catch (e) {
-        return 0;
+      const urls = [];
+      if (code) urls.push(`https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${encodeURIComponent(code)}`);
+      if (name) {
+        urls.push(`https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(name)}`);
+        urls.push(`https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(name)}&language=es`);
+        urls.push(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${encodeURIComponent(name)}`);
       }
+      if (urls.length === 0) return 0;
+
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const json = await res.json();
+          const c = Array.isArray(json.data) && json.data[0] ? json.data[0] : null;
+          if (!c) continue;
+          const baseTcg = c.card_prices && c.card_prices[0] ? parseFloat(c.card_prices[0].tcgplayer_price) : 0;
+          const validBase = Number.isFinite(baseTcg) && baseTcg > 0 ? baseTcg : 0;
+          const price = matchSetRarityPrice(c.card_sets || [], rarity, validBase);
+          if (price > 0) return price;
+        } catch (e) {}
+      }
+      return 0;
     }
 
     function initYdkImporter() {
