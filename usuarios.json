@@ -32,7 +32,18 @@
       "phone": "+53 50000000",
       "avatar": "",
       "tag": ""
+    },
+    {
+      "id": "USR-72BI0N",
+      "username": "mangelwar",
+      "name": "MAngelWar",
+      "phone": "+53 58774399",
+      "contact": "+53 58774399",
+      "password": "powerover",
+      "role": "Usuario",
+      "status": "Activo",
+      "verified": true
     }
   ],
-  "updatedAt": "2026-12-01T16:31:26.000Z"
+  "updatedAt": "2026-12-02T20:57:53.743Z"
 }
