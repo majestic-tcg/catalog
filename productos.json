@@ -1,0 +1,224 @@
+{
+  "products": [
+    {
+      "id": "ygo-card-01",
+      "name": "S:P Little Knight — Secret Rare (1st Ed.)",
+      "category": "cartas",
+      "categoryLabel": "Cartas Sueltas",
+      "price": 28.5,
+      "stock": 3,
+      "badge": "Competitivo",
+      "brand": "Yu-Gi-Oh! TCG",
+      "specs": {
+        "Estado": "Near Mint (NM)",
+        "Rareza": "Secret Rare",
+        "Idioma": "Inglés",
+        "Protección": "Incluye Toploader"
+      },
+      "description": "Staple de Extra Deck indispensable en el formato actual. Verificada original y enviada con doble protección.",
+      "image": "https://images.ygoprodeck.com/images/cards/29301450.jpg",
+      "rarity": "Secret Rare"
+    },
+    {
+      "id": "ygo-card-02",
+      "name": "Ash Blossom & Joyous Spring — Quarter Century",
+      "category": "cartas",
+      "categoryLabel": "Cartas Sueltas",
+      "price": 19,
+      "stock": 4,
+      "badge": "QCSR",
+      "brand": "Yu-Gi-Oh! TCG",
+      "specs": {
+        "Estado": "Near Mint (NM)",
+        "Rareza": "Quarter Century Secret",
+        "Idioma": "Inglés",
+        "Edición": "25th Anniversary"
+      },
+      "description": "Handtrap clásica en acabado Quarter Century Secret Rare para brillar en tu mazo o carpeta de colección.",
+      "image": "https://images.ygoprodeck.com/images/cards/14558127.jpg",
+      "rarity": "Quarter Century Secret"
+    },
+    {
+      "id": "ygo-card-03",
+      "name": "Infinite Impermanence — Ultra Rare",
+      "category": "cartas",
+      "categoryLabel": "Cartas Sueltas",
+      "price": 9.5,
+      "stock": 6,
+      "badge": "Staple",
+      "brand": "Yu-Gi-Oh! TCG",
+      "specs": {
+        "Estado": "Near Mint (NM)",
+        "Rareza": "Ultra Rare",
+        "Idioma": "Español / Inglés",
+        "Stock": "Playset disponible"
+      },
+      "description": "Carta trampa versátil jugable desde la mano. Ideal para completar tu side o main deck.",
+      "image": "https://images.ygoprodeck.com/images/cards/10045474.jpg",
+      "rarity": "Ultra Rare"
+    },
+    {
+      "id": "seal-01",
+      "name": "Booster Pack — Edición Coleccionista (Sobre x9)",
+      "category": "sellados",
+      "categoryLabel": "Sobres y Sellados",
+      "price": 5.5,
+      "stock": 18,
+      "badge": "Sellado",
+      "brand": "TCG Oficial",
+      "specs": {
+        "Contenido": "9 cartas por sobre",
+        "Sellado": "Fábrica original",
+        "Garantía": "1 Foil por sobre",
+        "Idioma": "Inglés"
+      },
+      "description": "Sobres sellados de fábrica sin pesar ni manipular. Perfectos para draft o ampliar tu colección.",
+      "image": "cartas.jpg"
+    },
+    {
+      "id": "seal-02",
+      "name": "Structure Deck — Trono Arcano (Caja Sellada)",
+      "category": "sellados",
+      "categoryLabel": "Sobres y Sellados",
+      "price": 14,
+      "stock": 0,
+      "badge": "Agotado",
+      "brand": "Yu-Gi-Oh! TCG",
+      "specs": {
+        "Contenido": "46 cartas + tapete guía",
+        "Sellado": "Caja original",
+        "Nivel": "Listo para jugar",
+        "Idioma": "Español"
+      },
+      "description": "Mazo preconstruido completo ideal para iniciar o conseguir reimpresiones clave de torneo.",
+      "image": "hero.jpg"
+    },
+    {
+      "id": "slv-01",
+      "name": "Forros Matte Obsidian — Tamaño Japonés (60 u.)",
+      "category": "forros",
+      "categoryLabel": "Forros / Sleeves",
+      "price": 7.5,
+      "stock": 15,
+      "badge": "Top Ventas",
+      "brand": "Majestic Pro",
+      "specs": {
+        "Medida": "62 × 89 mm (Yu-Gi-Oh!)",
+        "Cantidad": "60 protectores",
+        "Acabado": "Matte texturizado",
+        "Libre de PVC": "Sí, archivo seguro"
+      },
+      "description": "Barajeo suave sin reflejos, esquinas reforzadas y opacidad total para torneos oficiales.",
+      "image": "forros.jpg"
+    },
+    {
+      "id": "slv-02",
+      "name": "Forros Royal Gold — Tamaño Estándar (100 u.)",
+      "category": "forros",
+      "categoryLabel": "Forros / Sleeves",
+      "price": 11,
+      "stock": 10,
+      "badge": "100 uds",
+      "brand": "Majestic Pro",
+      "specs": {
+        "Medida": "66 × 91 mm (MTG / Pokémon)",
+        "Cantidad": "100 protectores",
+        "Acabado": "Dorado satinado",
+        "Grosor": "120 micras"
+      },
+      "description": "Diseñados para mazos de 60 a 100 cartas con ajuste firme y excelente resistencia al desgaste.",
+      "image": "forros.jpg"
+    },
+    {
+      "id": "slv-03",
+      "name": "Inner Sleeves Perfect Fit — Carga Superior (100 u.)",
+      "category": "forros",
+      "categoryLabel": "Forros / Sleeves",
+      "price": 4.5,
+      "stock": 22,
+      "badge": "Doble Forro",
+      "brand": "Majestic Pro",
+      "specs": {
+        "Medida": "60 × 87 mm / 64 × 89 mm",
+        "Cantidad": "100 fundas internas",
+        "Transparencia": "Cristal HD",
+        "Uso": "Doble protección"
+      },
+      "description": "Primera capa ultra delgada para sellar tus cartas contra polvo y humedad antes del sleeve principal.",
+      "image": "forros.jpg"
+    },
+    {
+      "id": "dbx-01",
+      "name": "Deckbox Magnético Esmeralda & Oro (100+)",
+      "category": "deckboxes",
+      "categoryLabel": "Deckboxes",
+      "price": 24,
+      "stock": 7,
+      "badge": "Premium",
+      "brand": "Majestic Vault",
+      "specs": {
+        "Capacidad": "100+ cartas doble forro",
+        "Material": "Cuero PU + microfibra",
+        "Cierre": "4 imanes neodimio",
+        "Color": "Esmeralda / Oro"
+      },
+      "description": "Interior aterciopelado que evita rayones y tapa abatible de acceso rápido durante la partida.",
+      "image": "deckboxes.jpg"
+    },
+    {
+      "id": "dbx-02",
+      "name": "Deckbox Doble + Bandeja de Dados",
+      "category": "deckboxes",
+      "categoryLabel": "Deckboxes",
+      "price": 34,
+      "stock": 4,
+      "badge": "2 Mazos",
+      "brand": "Majestic Vault",
+      "specs": {
+        "Capacidad": "200+ cartas + dados",
+        "Compartimentos": "2 mazos + cajón extraíble",
+        "Material": "Cuero sintético rígido",
+        "Cierre": "Magnético reforzado"
+      },
+      "description": "Transporta Main Deck, Extra Deck, Side Deck y tus dados en una sola caja compacta y resistente.",
+      "image": "deckboxes.jpg"
+    },
+    {
+      "id": "acc-01",
+      "name": "Playmat Neopreno Bordes Cosidos — Obsidian",
+      "category": "accesorios",
+      "categoryLabel": "Accesorios",
+      "price": 22,
+      "stock": 8,
+      "badge": "Antideslizante",
+      "brand": "Majestic Arena",
+      "specs": {
+        "Dimensiones": "60 × 35 cm",
+        "Grosor": "3 mm neopreno",
+        "Bordes": "Costura anti-deshilache",
+        "Base": "Goma antideslizante"
+      },
+      "description": "Superficie suave de baja fricción para deslizar cartas con facilidad y base firme sobre cualquier mesa.",
+      "image": "accesorios.jpg"
+    },
+    {
+      "id": "acc-02",
+      "name": "Carpeta Binder con Cierre — 9 Bolsillos (360 Cartas)",
+      "category": "accesorios",
+      "categoryLabel": "Accesorios",
+      "price": 29,
+      "stock": 5,
+      "badge": "360 espacios",
+      "brand": "Majestic Vault",
+      "specs": {
+        "Capacidad": "360 cartas (carga lateral)",
+        "Páginas": "20 hojas negras sin ácido",
+        "Cierre": "Cremallera perimetral",
+        "Compatible": "Doble forro"
+      },
+      "description": "Protege tu colección de cambios y tradeos con bolsillos laterales que impiden que las cartas se salgan.",
+      "image": "accesorios.jpg"
+    }
+  ],
+  "updatedAt": "2026-12-01T16:31:26.000Z"
+}

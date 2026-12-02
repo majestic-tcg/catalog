@@ -1,0 +1,50 @@
+{
+  "posts": [
+    {
+      "id": "post-1",
+      "title": "Torneo Local OTS — Sábado 4:00 PM",
+      "category": "Torneo",
+      "date": "2026-12-05",
+      "summary": "Inscripción $10 USD con 2 sobres OTS incluidos. Premios al Top 4 y rifas entre participantes.",
+      "url": "#catalogo",
+      "status": "Publicado",
+      "image": "hero.jpg",
+      "promote": true
+    },
+    {
+      "id": "post-2",
+      "title": "Nueva remesa de Singles y Quarter Century",
+      "category": "Noticia",
+      "date": "2026-12-01",
+      "summary": "Ya disponibles copias verificadas de S:P Little Knight, Ash Blossom y staples de Side Deck.",
+      "url": "#catalogo",
+      "status": "Publicado",
+      "image": "cartas.jpg",
+      "promote": true
+    }
+  ],
+  "links": [
+    {
+      "id": "lnk-1",
+      "label": "Canal de WhatsApp — Pedidos",
+      "url": "https://wa.me/5350000000",
+      "icon": "message-circle",
+      "visible": true
+    },
+    {
+      "id": "lnk-2",
+      "label": "Comunidad Discord Majestic",
+      "url": "https://discord.com",
+      "icon": "users",
+      "visible": true
+    },
+    {
+      "id": "lnk-3",
+      "label": "Base de Cartas YGOPRODeck",
+      "url": "https://ygoprodeck.com",
+      "icon": "external-link",
+      "visible": true
+    }
+  ],
+  "updatedAt": "2026-12-01T16:31:26.000Z"
+}

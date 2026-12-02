@@ -1,0 +1,38 @@
+{
+  "users": [
+    {
+      "id": "usr-1",
+      "username": "admin",
+      "name": "Administrador Principal",
+      "role": "Admin",
+      "contact": "+53 50000000",
+      "status": "Activo",
+      "phone": "+53 50000000",
+      "avatar": "",
+      "tag": "Campeón"
+    },
+    {
+      "id": "usr-2",
+      "username": "carlos_duel",
+      "name": "Carlos Pérez",
+      "role": "Cliente VIP",
+      "contact": "+53 50000000",
+      "status": "Activo",
+      "phone": "+53 50000000",
+      "avatar": "",
+      "tag": ""
+    },
+    {
+      "id": "usr-3",
+      "username": "elena_judge",
+      "name": "Elena Gómez",
+      "role": "Moderador",
+      "contact": "+53 50000000",
+      "status": "Activo",
+      "phone": "+53 50000000",
+      "avatar": "",
+      "tag": ""
+    }
+  ],
+  "updatedAt": "2026-12-01T16:31:26.000Z"
+}

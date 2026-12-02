@@ -1,0 +1,199 @@
+{
+  "categories": [
+    {
+      "id": "cartas",
+      "label": "Cartas Sueltas",
+      "badge": "Singles & Foil",
+      "subtitle": "Staples competitivas, Secret Rares y cartas de colección.",
+      "image": "cartas.jpg",
+      "visible": true
+    },
+    {
+      "id": "sellados",
+      "label": "Sobres y Sellados",
+      "badge": "Sellado Oficial",
+      "subtitle": "Booster packs y decks preconstruidos sellados de fábrica.",
+      "image": "hero.jpg",
+      "visible": true
+    },
+    {
+      "id": "forros",
+      "label": "Forros / Sleeves",
+      "badge": "Japanese & Standard",
+      "subtitle": "Matte antideslizantes, outer sleeves y perfect fit.",
+      "image": "forros.jpg",
+      "visible": true
+    },
+    {
+      "id": "deckboxes",
+      "label": "Deckboxes",
+      "badge": "Cierre Magnético",
+      "subtitle": "Cajas rígidas y dobles con espacio para dados y tokens.",
+      "image": "deckboxes.jpg",
+      "visible": true
+    },
+    {
+      "id": "accesorios",
+      "label": "Accesorios",
+      "badge": "Torneo & Archivo",
+      "subtitle": "Neopreno con bordes cosidos, binders y dados metálicos.",
+      "image": "accesorios.jpg",
+      "visible": true
+    }
+  ],
+  "banners": [
+    {
+      "id": "bnr-1",
+      "active": true,
+      "badge": "OFERTA ESPECIAL",
+      "title": "Combo Competitivo: Forros Matte + Deckbox Magnético",
+      "subtitle": "Llévate protección completa de torneo con 15% de descuento al armar tu combo esta semana.",
+      "ctaText": "Ver Forros y Deckboxes",
+      "ctaUrl": "#cat:forros",
+      "theme": "gold",
+      "image": "deckboxes.jpg",
+      "openInNewTab": false
+    },
+    {
+      "id": "bnr-2",
+      "active": true,
+      "badge": "NUEVO STOCK",
+      "title": "Singles Verificadas & Quarter Century Secret Rare",
+      "subtitle": "Ya disponibles S:P Little Knight, Ash Blossom y staples de formato en estado Near Mint.",
+      "ctaText": "Explorar Cartas",
+      "ctaUrl": "#cat:cartas",
+      "theme": "arcane",
+      "image": "cartas.jpg",
+      "openInNewTab": false
+    },
+    {
+      "id": "bnr-3",
+      "active": true,
+      "badge": "TORNEO OTS",
+      "title": "Sábado de Duelos — Inscripción Abierta",
+      "subtitle": "Participa este fin de semana, recibe sobres OTS por inscripción y compite por premios del Top 4.",
+      "ctaText": "Ver Publicaciones",
+      "ctaUrl": "#publicaciones",
+      "theme": "emerald",
+      "image": "hero.jpg",
+      "openInNewTab": false
+    }
+  ],
+  "themes": [
+    {
+      "id": "obsidian-gold",
+      "name": "Obsidian Gold (Clásico)",
+      "styleMode": "dark",
+      "builtIn": true,
+      "colors": {
+        "bgBody": "#07080d",
+        "bgSurface": "#0d0f17",
+        "bgCard": "#141724",
+        "bgElevated": "#1d2133",
+        "borderColor": "#1d2133",
+        "textPrimary": "#f3f4f6",
+        "textMuted": "#9ca3af",
+        "accentPrimary": "#d4af37",
+        "accentSecondary": "#8b5cf6",
+        "accentText": "#07080d"
+      }
+    },
+    {
+      "id": "frutiger-aero",
+      "name": "Frutiger Aero (Cristal 2000s)",
+      "styleMode": "aero",
+      "builtIn": true,
+      "colors": {
+        "bgBody": "#d8f3ff",
+        "bgSurface": "#ebf9ff",
+        "bgCard": "#ffffff",
+        "bgElevated": "#cceeff",
+        "borderColor": "#7dd3fc",
+        "textPrimary": "#0c2d48",
+        "textMuted": "#33658a",
+        "accentPrimary": "#0096d6",
+        "accentSecondary": "#10b981",
+        "accentText": "#ffffff"
+      }
+    },
+    {
+      "id": "cyber-neon",
+      "name": "Cyber Neon",
+      "styleMode": "dark",
+      "builtIn": true,
+      "colors": {
+        "bgBody": "#050510",
+        "bgSurface": "#0b0c1e",
+        "bgCard": "#121430",
+        "bgElevated": "#1d204a",
+        "borderColor": "#272b5c",
+        "textPrimary": "#f0f4ff",
+        "textMuted": "#94a3b8",
+        "accentPrimary": "#00f5d4",
+        "accentSecondary": "#f72585",
+        "accentText": "#050510"
+      }
+    },
+    {
+      "id": "bosque-esmeralda",
+      "name": "Bosque Esmeralda",
+      "styleMode": "dark",
+      "builtIn": true,
+      "colors": {
+        "bgBody": "#06120e",
+        "bgSurface": "#0b1d17",
+        "bgCard": "#112920",
+        "bgElevated": "#193b2e",
+        "borderColor": "#1d4234",
+        "textPrimary": "#ecfdf5",
+        "textMuted": "#86efac",
+        "accentPrimary": "#10b981",
+        "accentSecondary": "#fbbf24",
+        "accentText": "#06120e"
+      }
+    },
+    {
+      "id": "minimal-light",
+      "name": "Minimalista Claro",
+      "styleMode": "light",
+      "builtIn": true,
+      "colors": {
+        "bgBody": "#f1f5f9",
+        "bgSurface": "#ffffff",
+        "bgCard": "#ffffff",
+        "bgElevated": "#e2e8f0",
+        "borderColor": "#cbd5e1",
+        "textPrimary": "#0f172a",
+        "textMuted": "#475569",
+        "accentPrimary": "#2563eb",
+        "accentSecondary": "#7c3aed",
+        "accentText": "#ffffff"
+      }
+    }
+  ],
+  "activeThemeId": "obsidian-gold",
+  "cupRate": 985,
+  "updatedAt": "2026-12-01T16:31:26.000Z",
+  "userTags": [
+    {
+      "id": "tag-vip",
+      "label": "VIP",
+      "color": "gold"
+    },
+    {
+      "id": "tag-premium",
+      "label": "Premium",
+      "color": "arcane"
+    },
+    {
+      "id": "tag-campeon",
+      "label": "Campeón",
+      "color": "emerald"
+    },
+    {
+      "id": "tag-tcg",
+      "label": "TCG",
+      "color": "sky"
+    }
+  ]
+}
