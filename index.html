@@ -236,7 +236,7 @@
   <div class="bg-gradient-to-r from-obsidian-900 via-obsidian-800 to-obsidian-900 border-b border-obsidian-700/70 text-xs text-gray-300 py-2 px-4 text-center">
     <span class="inline-flex items-center gap-1.5">
       <span class="inline-block w-2 h-2 rounded-full bg-gold-500 animate-pulse"></span>
-      <span>Envío gratis desde <strong class="text-gold-400">$10 USD</strong> · Tasa <a href="https://eltoque.com/tasas-de-cambio-cuba/dolar" target="_blank" rel="noopener" class="underline hover:text-gold-400">elTOQUE</a>: <strong id="top-cup-rate" class="text-gold-400">1 USD = 985 CUP · 1000 CUP = 360 Saldo</strong></span>
+      <span>Envío gratis desde <strong class="text-gold-400">$10 USD</strong> · Tasa <a href="https://eltoque.com/tasas-de-cambio-cuba/dolar" target="_blank" rel="noopener" class="underline hover:text-gold-400">elTOQUE</a>: <strong id="top-cup-rate" class="text-gold-400">1 USD = 985 CUP</strong></span>
     </span>
   </div>
 
@@ -773,10 +773,9 @@
           <div>
             <label class="block text-xs font-semibold text-gray-300 mb-1">Método de pago</label>
             <select id="cust-payment" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-800 border border-obsidian-600 text-sm text-white focus:outline-none focus:border-gold-500">
-              <option value="USD efectivo">USD efectivo</option>
-              <option value="CUP transferencia">CUP transferencia</option>
-              <option value="CUP efectivo">CUP efectivo</option>
-              <option value="Saldo móvil">Saldo móvil</option>
+              <option value="Efectivo">Efectivo</option>
+              <option value="Transferencia">Transferencia</option>
+              <option value="Zelle / PayPal">Zelle / PayPal</option>
             </select>
           </div>
         </div>
@@ -1305,14 +1304,6 @@
       return cup.toLocaleString("es-CU") + " CUP";
     }
 
-    function formatSaldo(usd) {
-      const cupRate = Number(adminState?.cupRate || 985);
-      const saldoPer1000 = Number(adminState?.saldoRate || 360);
-      const cup = Number(usd || 0) * cupRate;
-      const saldo = Math.round(cup * (saldoPer1000 / 1000));
-      return saldo.toLocaleString("es-CU") + " Saldo";
-    }
-
     function showToast(message, type = "gold") {
       const container = document.getElementById("toast-container");
       const toast = document.createElement("div");
@@ -1646,7 +1637,6 @@
                   <div class="flex flex-wrap items-baseline gap-1.5">
                     <span class="text-lg font-extrabold text-white">${formatMoney(p.price)}</span>
                     <span class="text-xs font-semibold text-gold-400">${formatCUP(p.price)}</span>
-                    <span class="text-[11px] font-semibold text-sky-400">${formatSaldo(p.price)}</span>
                   </div>
                   <span class="block text-[11px] ${outOfStock ? "text-rose-400" : "text-emerald-400"}">
                     ${outOfStock ? "Sin unidades" : `${p.stock} disponibles`}
@@ -1754,7 +1744,7 @@
       const entries = Object.entries(state.cart).filter(([, q]) => q > 0);
       const subtotal = getCartSubtotal();
 
-      subtotalEl.innerHTML = `${formatMoney(subtotal)} <span class="block text-xs font-semibold text-gray-300 text-right">${formatCUP(subtotal)} · <span class="text-sky-400">${formatSaldo(subtotal)}</span></span>`;
+      subtotalEl.innerHTML = `${formatMoney(subtotal)} <span class="block text-xs font-semibold text-gray-300 text-right">${formatCUP(subtotal)}</span>`;
       checkoutBtn.disabled = entries.length === 0;
 
       const pct = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
@@ -1789,7 +1779,7 @@
             <img src="${p.image}" alt="${p.name}" class="w-16 h-16 rounded-xl object-cover shrink-0 bg-obsidian-900" />
             <div class="flex-1 min-w-0">
               <h4 class="text-sm font-semibold text-white truncate">${p.name}</h4>
-              <p class="text-xs text-gold-400 font-bold mt-0.5">${formatMoney(p.price)} <span class="text-gray-400 font-normal">(${formatCUP(p.price)} · ${formatSaldo(p.price)})</span> c/u</p>
+              <p class="text-xs text-gold-400 font-bold mt-0.5">${formatMoney(p.price)} <span class="text-gray-400 font-normal">(${formatCUP(p.price)})</span> c/u</p>
               <div class="flex items-center justify-between mt-2">
                 <div class="inline-flex items-center rounded-lg bg-obsidian-900 border border-obsidian-600">
                   <button type="button" data-cart-dec="${p.id}" class="px-2.5 py-1 text-xs font-bold text-gray-300 hover:text-white">−</button>
@@ -1831,7 +1821,7 @@
             <span class="text-xs text-gray-400">${p.brand}</span>
           </div>
           <h3 class="text-lg sm:text-xl font-bold text-white leading-snug pr-6">${p.name}</h3>
-          <div class="flex flex-wrap items-baseline gap-2"><p class="text-2xl font-extrabold text-gold-400">${formatMoney(p.price)}</p><span class="text-sm font-bold text-gray-300 bg-obsidian-800 px-2.5 py-0.5 rounded-lg border border-obsidian-700">${formatCUP(p.price)}</span><span class="text-sm font-bold text-sky-400 bg-obsidian-800 px-2.5 py-0.5 rounded-lg border border-obsidian-700">${formatSaldo(p.price)}</span></div>
+          <div class="flex flex-wrap items-baseline gap-2.5"><p class="text-2xl font-extrabold text-gold-400">${formatMoney(p.price)}</p><span class="text-sm font-bold text-gray-300 bg-obsidian-800 px-2.5 py-0.5 rounded-lg border border-obsidian-700">${formatCUP(p.price)}</span></div>
           <p class="text-xs sm:text-sm text-gray-300 leading-relaxed whitespace-pre-line">${p.description}</p>
           <div class="pt-2">${specRows}</div>
         </div>
@@ -1881,12 +1871,12 @@
         if (qty <= 0) return;
         const p = PRODUCTS.find(item => item.id === id);
         if (p) {
-          lines.push(`• ${qty}x ${p.name} — ${formatMoney(p.price * qty)} (${formatCUP(p.price * qty)} / ${formatSaldo(p.price * qty)})`);
+          lines.push(`• ${qty}x ${p.name} — ${formatMoney(p.price * qty)} (${formatCUP(p.price * qty)})`);
         }
       });
 
       const subtotal = getCartSubtotal();
-      lines.push("", `*Total estimado:* ${formatMoney(subtotal)} / ${formatCUP(subtotal)} / ${formatSaldo(subtotal)} (Tasa: ${adminState.cupRate} CUP)`);
+      lines.push("", `*Total estimado:* ${formatMoney(subtotal)} / ${formatCUP(subtotal)} (Tasa: ${adminState.cupRate} CUP)`);
       return lines.join("\n");
     }
 
@@ -2297,8 +2287,7 @@
       editingTagId: null,
       themes: JSON.parse(JSON.stringify(DEFAULT_THEMES)),
       activeThemeId: "obsidian-gold",
-      cupRate: 985,
-      saldoRate: 360
+      cupRate: 985
     };
 
     try {
@@ -2338,8 +2327,6 @@
       if (savedActiveTheme) adminState.activeThemeId = savedActiveTheme;
       const savedCupRate = localStorage.getItem("majestic_tcg_cup_rate");
       if (savedCupRate && Number(savedCupRate) > 0) adminState.cupRate = Number(savedCupRate);
-      const savedSaldoRate = localStorage.getItem("majestic_tcg_saldo_rate");
-      if (savedSaldoRate && Number(savedSaldoRate) > 0) adminState.saldoRate = Number(savedSaldoRate);
     } catch (e) {}
 
     // =========================================================
@@ -2374,7 +2361,6 @@
         themes: adminState.themes,
         activeThemeId: adminState.activeThemeId,
         cupRate: adminState.cupRate,
-        saldoRate: adminState.saldoRate,
         updatedAt: new Date().toISOString()
       };
     }
@@ -2393,7 +2379,6 @@
         themes: adminState.themes,
         activeThemeId: adminState.activeThemeId,
         cupRate: adminState.cupRate,
-        saldoRate: adminState.saldoRate,
         updatedAt: new Date().toISOString()
       };
     }
@@ -2420,7 +2405,6 @@
       if (Array.isArray(snap.themes) && snap.themes.length > 0) adminState.themes = snap.themes;
       if (snap.activeThemeId) adminState.activeThemeId = snap.activeThemeId;
       if (snap.cupRate && Number(snap.cupRate) > 0) adminState.cupRate = Number(snap.cupRate);
-      if (snap.saldoRate && Number(snap.saldoRate) > 0) adminState.saldoRate = Number(snap.saldoRate);
 
       applyTheme(getActiveTheme());
       updateTopCupRateLabel();
@@ -2446,7 +2430,6 @@
         localStorage.setItem("majestic_tcg_themes", JSON.stringify(adminState.themes));
         localStorage.setItem("majestic_tcg_active_theme", adminState.activeThemeId);
         localStorage.setItem("majestic_tcg_cup_rate", String(adminState.cupRate));
-        localStorage.setItem("majestic_tcg_saldo_rate", String(adminState.saldoRate));
       } catch (e) {}
     }
 
@@ -2965,7 +2948,7 @@
 
     function updateTopCupRateLabel() {
       const el = document.getElementById("top-cup-rate");
-      if (el) el.textContent = `1 USD = ${adminState.cupRate} CUP · 1000 CUP = ${adminState.saldoRate} Saldo`;
+      if (el) el.textContent = `1 USD = ${adminState.cupRate} CUP`;
     }
 
     function getActiveTheme() {
@@ -3343,21 +3326,13 @@
               </div>
               <form id="admin-rate-form" class="p-3.5 rounded-2xl bg-obsidian-800/70 border border-obsidian-700 flex flex-wrap items-center justify-between gap-3">
                 <div class="text-xs">
-                  <span class="font-bold text-white block">Tasas de cambio (CUP y Saldo móvil)</span>
-                  <span class="text-gray-400">1 USD → CUP · 1000 CUP → Saldo móvil</span>
+                  <span class="font-bold text-white block">Tasa de cambio USD → CUP (elTOQUE)</span>
+                  <span class="text-gray-400">Actualiza la conversión automática en todo el catálogo</span>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <label class="inline-flex items-center gap-1 text-[11px] text-gray-300">
-                    <span>CUP:</span>
-                    <input id="admin-cup-rate-input" type="number" min="1" step="0.5" value="${adminState.cupRate}"
-                      class="w-20 px-2.5 py-1.5 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs font-bold text-gold-400" />
-                  </label>
-                  <label class="inline-flex items-center gap-1 text-[11px] text-gray-300">
-                    <span>Saldo/1000:</span>
-                    <input id="admin-saldo-rate-input" type="number" min="1" step="1" value="${adminState.saldoRate}"
-                      class="w-20 px-2.5 py-1.5 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs font-bold text-sky-400" />
-                  </label>
-                  <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs">Aplicar</button>
+                <div class="flex items-center gap-2">
+                  <input id="admin-cup-rate-input" type="number" min="1" step="0.5" value="${adminState.cupRate}"
+                    class="w-24 px-3 py-1.5 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs font-bold text-gold-400" />
+                  <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs">Aplicar tasa</button>
                 </div>
               </form>
               ${PRODUCTS.map(p => `
@@ -4208,14 +4183,14 @@
 
         if (fid === "admin-rate-form") {
           const val = parseFloat(document.getElementById("admin-cup-rate-input").value);
-          const sVal = parseFloat(document.getElementById("admin-saldo-rate-input")?.value || adminState.saldoRate);
-          if (val > 0) adminState.cupRate = val;
-          if (sVal > 0) adminState.saldoRate = sVal;
-          persistAdminData();
-          updateTopCupRateLabel();
-          renderProducts();
-          renderCart();
-          showToast(`Tasas actualizadas: 1 USD = ${adminState.cupRate} CUP · 1000 CUP = ${adminState.saldoRate} Saldo`);
+          if (val > 0) {
+            adminState.cupRate = val;
+            persistAdminData();
+            updateTopCupRateLabel();
+            renderProducts();
+            renderCart();
+            showToast(`Tasa actualizada: 1 USD = ${val} CUP`);
+          }
         } else if (fid === "admin-product-form") {
           const cat = document.getElementById("ap-cat").value;
           const catObj = adminState.categories.find(c => c.id === cat);
@@ -4232,7 +4207,7 @@
             rarity: document.getElementById("ap-rarity") ? document.getElementById("ap-rarity").value : "",
             brand: document.getElementById("ap-brand").value.trim() || "Majestic",
             visible: document.getElementById("ap-visible").checked,
-            specs: { ...(adminState.editingProductId ? (PRODUCTS.find(x => x.id === adminState.editingProductId)?.specs || {}) : {}), "Categoría": catLabel, ...(document.getElementById("ap-rarity")?.value ? { "Rareza": document.getElementById("ap-rarity").value } : {}) },
+            specs: { "Categoría": catLabel, "Garantía": "Original verificado" },
             description: document.getElementById("ap-desc").value.trim() || "Producto disponible en tienda.",
             image: imgVal
           };
@@ -4439,23 +4414,20 @@
           if (nt) nt.checked = e.target.value.startsWith("http");
         } else if (e.target.id === "ap-rarity") {
           const newRarity = e.target.value;
-          if (!newRarity) return;
+          const catVal = document.getElementById("ap-cat")?.value;
+          if (!newRarity || catVal !== "cartas") return;
           const edProd = adminState.editingProductId ? PRODUCTS.find(x => x.id === adminState.editingProductId) : null;
-          const cardName = (document.getElementById("ap-name")?.value || "").split(/\s+[—–-]\s+/)[0].trim();
+          const cardName = (document.getElementById("ap-name")?.value || "").split("—")[0].trim();
           const code = (edProd?.specs?.["Código"] || (edProd?.id || "").replace(/^ygo-/, "")).replace(/\D/g, "");
           if (!code && !cardName) return;
           showToast(`Buscando precio TCGPlayer (${newRarity})...`);
           fetchTcgPriceForCardByRarity({ code, name: cardName }, newRarity).then(price => {
             if (price > 0) {
               const priceInp = document.getElementById("ap-price");
-              if (priceInp) {
-                priceInp.value = price.toFixed(2);
-                priceInp.classList.add("border-emerald-400");
-                setTimeout(() => priceInp.classList.remove("border-emerald-400"), 1500);
-              }
+              if (priceInp) priceInp.value = price.toFixed(2);
               showToast(`Precio TCGPlayer (${newRarity}): $${price.toFixed(2)}`);
             } else {
-              showToast("No se encontró precio en TCGPlayer para esa carta/rareza", "error");
+              showToast("No se encontró precio específico para esa rareza", "error");
             }
           });
         } else if (e.target.dataset.apQuickRarity) {
@@ -4468,7 +4440,7 @@
           prod.specs["Rareza"] = newRarity;
           persistAdminData();
           renderProducts();
-          const cardName = (prod.name || "").split(/\s+[—–-]\s+/)[0].trim();
+          const cardName = (prod.name || "").split("—")[0].trim();
           const code = (prod.specs["Código"] || (prod.id || "").replace(/^ygo-/, "")).replace(/\D/g, "");
           showToast(`Actualizando precio TCGPlayer (${newRarity})...`);
           fetchTcgPriceForCardByRarity({ code, name: cardName }, newRarity).then(price => {
@@ -5421,8 +5393,8 @@
           if (rKey.includes("secret")) return sr.includes("secret") && !sr.includes("quarter") && !sr.includes("platinum");
           if (rKey.includes("ultra")) return sr.includes("ultra");
           if (rKey.includes("super")) return sr.includes("super");
-          if (rKey === "rare") return sr === "rare" || sr.includes("starfoil") || sr.includes("mosaic") || sr.includes("shatterfoil");
-          if (rKey.includes("common")) return sr.includes("common") || sr.includes("short print");
+          if (rKey === "rare") return sr === "rare";
+          if (rKey.includes("common")) return sr.includes("common");
           return sr.includes(rKey);
         });
         const prices = matches.map(m => parseFloat(m.set_price)).filter(v => Number.isFinite(v) && v > 0);
@@ -5436,29 +5408,26 @@
     async function fetchTcgPriceForCardByRarity(cardInfo, rarity) {
       const code = (cardInfo.code || "").replace(/\D/g, "");
       const name = (cardInfo.name || "").trim();
-      const urls = [];
-      if (code) urls.push(`https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${encodeURIComponent(code)}`);
-      if (name) {
-        urls.push(`https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(name)}`);
-        urls.push(`https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(name)}&language=es`);
-        urls.push(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${encodeURIComponent(name)}`);
-      }
-      if (urls.length === 0) return 0;
+      let url = "";
+      if (code) url = `https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${encodeURIComponent(code)}`;
+      else if (name) url = `https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(name)}`;
+      else return 0;
 
-      for (const url of urls) {
-        try {
-          const res = await fetch(url);
-          if (!res.ok) continue;
-          const json = await res.json();
-          const c = Array.isArray(json.data) && json.data[0] ? json.data[0] : null;
-          if (!c) continue;
-          const baseTcg = c.card_prices && c.card_prices[0] ? parseFloat(c.card_prices[0].tcgplayer_price) : 0;
-          const validBase = Number.isFinite(baseTcg) && baseTcg > 0 ? baseTcg : 0;
-          const price = matchSetRarityPrice(c.card_sets || [], rarity, validBase);
-          if (price > 0) return price;
-        } catch (e) {}
+      try {
+        let res = await fetch(url);
+        if (!res.ok && code && name) {
+          res = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(name)}`);
+        }
+        if (!res.ok) return 0;
+        const json = await res.json();
+        const c = Array.isArray(json.data) && json.data[0] ? json.data[0] : null;
+        if (!c) return 0;
+        const baseTcg = c.card_prices && c.card_prices[0] ? parseFloat(c.card_prices[0].tcgplayer_price) : 0;
+        const validBase = Number.isFinite(baseTcg) && baseTcg > 0 ? baseTcg : 0;
+        return matchSetRarityPrice(c.card_sets || [], rarity, validBase);
+      } catch (e) {
+        return 0;
       }
-      return 0;
     }
 
     function initYdkImporter() {
