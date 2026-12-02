@@ -79,33 +79,6 @@
       "openInNewTab": false
     }
   ],
-  "userTags": [
-    {
-      "id": "tag-vip",
-      "label": "VIP",
-      "color": "gold"
-    },
-    {
-      "id": "tag-premium",
-      "label": "Premium",
-      "color": "arcane"
-    },
-    {
-      "id": "tag-campeon",
-      "label": "Campeón",
-      "color": "emerald"
-    },
-    {
-      "id": "tag-tcg",
-      "label": "TCG",
-      "color": "sky"
-    },
-    {
-      "id": "tag-1796231935753",
-      "label": "Staff",
-      "color": "gold"
-    }
-  ],
   "themes": [
     {
       "id": "obsidian-gold",
@@ -200,5 +173,28 @@
   ],
   "activeThemeId": "obsidian-gold",
   "cupRate": 985,
-  "updatedAt": "2026-12-02T17:31:41.144Z"
+  "updatedAt": "2026-12-01T16:31:26.000Z",
+  "userTags": [
+    {
+      "id": "tag-vip",
+      "label": "VIP",
+      "color": "gold"
+    },
+    {
+      "id": "tag-premium",
+      "label": "Premium",
+      "color": "arcane"
+    },
+    {
+      "id": "tag-campeon",
+      "label": "Campeón",
+      "color": "emerald"
+    },
+    {
+      "id": "tag-tcg",
+      "label": "TCG",
+      "color": "sky"
+    }
+  ],
+  "saldoRate": 360
 }
