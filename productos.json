@@ -1057,22 +1057,25 @@
     },
     {
       "id": "dbx-01",
-      "name": "Deckbox Magnético Esmeralda & Oro (100+)",
+      "name": "Lata de Los Dioses del Faraón",
       "category": "deckboxes",
       "categoryLabel": "Deckboxes",
-      "price": 24,
-      "stock": 7,
+      "price": 3,
+      "stock": 1,
       "badge": "Premium",
       "brand": "Majestic Vault",
       "specs": {
         "Capacidad": "100+ cartas doble forro",
         "Material": "Cuero PU + microfibra",
         "Cierre": "4 imanes neodimio",
-        "Color": "Esmeralda / Oro"
+        "Color": "Esmeralda / Oro",
+        "Categoría": "Deckboxes",
+        "Rareza": "Gold Rare"
       },
       "description": "Interior aterciopelado que evita rayones y tapa abatible de acceso rápido durante la partida.",
-      "image": "deckboxes.jpg",
-      "visible": false
+      "image": "1001012749.jpg",
+      "visible": true,
+      "rarity": "Gold Rare"
     },
     {
       "id": "dbx-02",
@@ -1132,5 +1135,5 @@
       "visible": false
     }
   ],
-  "updatedAt": "2026-12-03T14:13:53.504Z"
+  "updatedAt": "2026-12-03T14:43:18.575Z"
 }
