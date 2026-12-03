@@ -410,10 +410,10 @@
       "name": "Dark Horus",
       "category": "cartas",
       "categoryLabel": "Cartas Sueltas",
-      "price": 1.63,
+      "price": 1.07,
       "stock": 1,
       "badge": "Single",
-      "rarity": "Common",
+      "rarity": "Rare",
       "brand": "Yu-Gi-Oh! TCG",
       "visible": true,
       "specs": {
@@ -424,7 +424,8 @@
         "Atributo": "DARK",
         "Raza": "Dragon",
         "Nivel / Link": "8",
-        "ATK / DEF": "3000 / 1800"
+        "ATK / DEF": "3000 / 1800",
+        "Rareza": "Rare"
       },
       "description": "Once per turn, after resolving a Spell Card that was activated during your opponent's Main Phase: You can target 1 Level 4 DARK monster in your Graveyard; Special Summon that target. This card must be face-up on the field to activate and to resolve this effect.",
       "image": "https://images.ygoprodeck.com/images/cards/66214679.jpg"
@@ -554,7 +555,7 @@
       "price": 0.13,
       "stock": 1,
       "badge": "Single",
-      "rarity": "Common",
+      "rarity": "Super Rare",
       "brand": "Yu-Gi-Oh! TCG",
       "visible": true,
       "specs": {
@@ -565,7 +566,8 @@
         "Atributo": "EARTH",
         "Raza": "Machine",
         "Nivel / Link": "1",
-        "ATK / DEF": "500 / 800"
+        "ATK / DEF": "500 / 800",
+        "Rareza": "Super Rare"
       },
       "description": "If this card is in your hand or GY: You can target 1 face-up Spell/Trap your opponent controls; return it to the hand, and if you do, Special Summon this card. You can only use this effect of \"Magical Hound\" once per Duel.",
       "image": "https://images.ygoprodeck.com/images/cards/51916853.jpg"
@@ -676,7 +678,8 @@
         "Atributo": "DARK",
         "Raza": "Fiend",
         "Nivel / Link": "6",
-        "ATK / DEF": "2500 / 1200"
+        "ATK / DEF": "2500 / 1200",
+        "Rareza": "Common"
       },
       "description": "This card is treated as a Normal Monster while face-up on the field or in the Graveyard. While this card is a Normal Monster on the field, you can Normal Summon it to have it become an Effect Monster with this effect.\n● Once per turn: You can destroy all face-up monsters your opponent controls with DEF lower than this card's ATK.",
       "image": "https://images.ygoprodeck.com/images/cards/39357122.jpg"
@@ -905,60 +908,60 @@
       "name": "S:P Little Knight — Secret Rare (1st Ed.)",
       "category": "cartas",
       "categoryLabel": "Cartas Sueltas",
-      "price": 28.5,
+      "price": 0.21,
       "stock": 3,
       "badge": "Competitivo",
       "brand": "Yu-Gi-Oh! TCG",
       "specs": {
         "Estado": "Near Mint (NM)",
-        "Rareza": "Secret Rare",
+        "Rareza": "Common",
         "Idioma": "Inglés",
         "Protección": "Incluye Toploader"
       },
       "description": "Staple de Extra Deck indispensable en el formato actual. Verificada original y enviada con doble protección.",
       "image": "https://images.ygoprodeck.com/images/cards/29301450.jpg",
-      "rarity": "Secret Rare",
-      "visible": false
+      "rarity": "Common",
+      "visible": true
     },
     {
       "id": "ygo-card-02",
       "name": "Ash Blossom & Joyous Spring — Quarter Century",
       "category": "cartas",
       "categoryLabel": "Cartas Sueltas",
-      "price": 19,
+      "price": 0.46,
       "stock": 4,
       "badge": "QCSR",
       "brand": "Yu-Gi-Oh! TCG",
       "specs": {
         "Estado": "Near Mint (NM)",
-        "Rareza": "Quarter Century Secret",
+        "Rareza": "Gold Rare",
         "Idioma": "Inglés",
         "Edición": "25th Anniversary"
       },
       "description": "Handtrap clásica en acabado Quarter Century Secret Rare para brillar en tu mazo o carpeta de colección.",
       "image": "https://images.ygoprodeck.com/images/cards/14558127.jpg",
-      "rarity": "Quarter Century Secret",
-      "visible": false
+      "rarity": "Gold Rare",
+      "visible": true
     },
     {
       "id": "ygo-card-03",
       "name": "Infinite Impermanence — Ultra Rare",
       "category": "cartas",
       "categoryLabel": "Cartas Sueltas",
-      "price": 9.5,
+      "price": 0.4,
       "stock": 6,
       "badge": "Staple",
       "brand": "Yu-Gi-Oh! TCG",
       "specs": {
         "Estado": "Near Mint (NM)",
-        "Rareza": "Ultra Rare",
+        "Rareza": "Common",
         "Idioma": "Español / Inglés",
         "Stock": "Playset disponible"
       },
       "description": "Carta trampa versátil jugable desde la mano. Ideal para completar tu side o main deck.",
       "image": "https://images.ygoprodeck.com/images/cards/10045474.jpg",
-      "rarity": "Ultra Rare",
-      "visible": false
+      "rarity": "Common",
+      "visible": true
     },
     {
       "id": "seal-01",
@@ -1135,5 +1138,5 @@
       "visible": false
     }
   ],
-  "updatedAt": "2026-12-03T14:46:25.134Z"
+  "updatedAt": "2026-12-03T14:59:35.955Z"
 }
