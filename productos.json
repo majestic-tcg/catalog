@@ -1058,8 +1058,8 @@
     {
       "id": "dbx-01",
       "name": "Lata de Los Dioses del Faraón",
-      "category": "deckboxes",
-      "categoryLabel": "Deckboxes",
+      "category": "accesorios",
+      "categoryLabel": "Accesorios",
       "price": 3,
       "stock": 1,
       "badge": "Premium",
@@ -1069,7 +1069,7 @@
         "Material": "Cuero PU + microfibra",
         "Cierre": "4 imanes neodimio",
         "Color": "Esmeralda / Oro",
-        "Categoría": "Deckboxes",
+        "Categoría": "Accesorios",
         "Rareza": "Gold Rare"
       },
       "description": "Lata metálica para guardar tus cartas",
@@ -1135,5 +1135,5 @@
       "visible": false
     }
   ],
-  "updatedAt": "2026-12-03T14:44:41.375Z"
+  "updatedAt": "2026-12-03T14:46:25.134Z"
 }
