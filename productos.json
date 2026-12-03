@@ -1071,7 +1071,8 @@
         "Color": "Esmeralda / Oro"
       },
       "description": "Interior aterciopelado que evita rayones y tapa abatible de acceso rápido durante la partida.",
-      "image": "deckboxes.jpg"
+      "image": "deckboxes.jpg",
+      "visible": false
     },
     {
       "id": "dbx-02",
@@ -1089,7 +1090,8 @@
         "Cierre": "Magnético reforzado"
       },
       "description": "Transporta Main Deck, Extra Deck, Side Deck y tus dados en una sola caja compacta y resistente.",
-      "image": "deckboxes.jpg"
+      "image": "deckboxes.jpg",
+      "visible": false
     },
     {
       "id": "acc-01",
@@ -1107,7 +1109,8 @@
         "Base": "Goma antideslizante"
       },
       "description": "Superficie suave de baja fricción para deslizar cartas con facilidad y base firme sobre cualquier mesa.",
-      "image": "accesorios.jpg"
+      "image": "accesorios.jpg",
+      "visible": false
     },
     {
       "id": "acc-02",
@@ -1125,8 +1128,9 @@
         "Compatible": "Doble forro"
       },
       "description": "Protege tu colección de cambios y tradeos con bolsillos laterales que impiden que las cartas se salgan.",
-      "image": "accesorios.jpg"
+      "image": "accesorios.jpg",
+      "visible": false
     }
   ],
-  "updatedAt": "2026-12-03T14:12:59.888Z"
+  "updatedAt": "2026-12-03T14:13:53.504Z"
 }
