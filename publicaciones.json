@@ -2,14 +2,14 @@
   "posts": [
     {
       "id": "post-1",
-      "title": "Torneo Local OTS — Sábado 4:00 PM",
+      "title": "Torneo Local OTS — Sábado 12:00 PM",
       "category": "Torneo",
-      "date": "2026-12-05",
-      "summary": "Inscripción $10 USD con 2 sobres OTS incluidos. Premios al Top 4 y rifas entre participantes.",
-      "url": "#catalogo",
       "status": "Publicado",
-      "image": "hero.jpg",
-      "promote": true
+      "date": "2026-12-05",
+      "url": "#catalogo",
+      "image": "1001012749.jpg",
+      "promote": true,
+      "summary": "Inscripción $100 CUP con 2 sobres OTS incluidos. Premios al Top 4 y rifas entre participantes."
     },
     {
       "id": "post-2",
@@ -46,5 +46,5 @@
       "visible": true
     }
   ],
-  "updatedAt": "2026-12-03T13:58:14.288Z"
+  "updatedAt": "2026-12-03T14:13:13.136Z"
 }
