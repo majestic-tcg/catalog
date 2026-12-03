@@ -1072,8 +1072,8 @@
         "Categoría": "Deckboxes",
         "Rareza": "Gold Rare"
       },
-      "description": "Interior aterciopelado que evita rayones y tapa abatible de acceso rápido durante la partida.",
-      "image": "1001012749.jpg",
+      "description": "Lata metálica para guardar tus cartas",
+      "image": "1001014992.jpg",
       "visible": true,
       "rarity": "Gold Rare"
     },
@@ -1135,5 +1135,5 @@
       "visible": false
     }
   ],
-  "updatedAt": "2026-12-03T14:43:18.575Z"
+  "updatedAt": "2026-12-03T14:44:41.375Z"
 }
