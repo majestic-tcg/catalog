@@ -1061,8 +1061,8 @@
     {
       "id": "dbx-01",
       "name": "Lata de Los Dioses del Faraón",
-      "category": "accesorios",
-      "categoryLabel": "Accesorios",
+      "category": "deckboxes",
+      "categoryLabel": "Deckboxes",
       "price": 3,
       "stock": 1,
       "badge": "Premium",
@@ -1136,5 +1136,5 @@
       "visible": false
     }
   ],
-  "updatedAt": "2026-12-03T15:01:04.473Z"
+  "updatedAt": "2026-12-03T15:01:43.118Z"
 }
