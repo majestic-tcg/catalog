@@ -381,7 +381,7 @@
         </button>
       </div>
 
-      <div id="category-showcase-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
+      <div id="category-showcase-grid" class="grid grid-cols-2 md:grid-cols-6 gap-3.5 sm:gap-4 md:auto-rows-[175px]">
         <!-- Rendered by JS -->
       </div>
     </section>
@@ -1529,21 +1529,44 @@
       const grid = document.getElementById("category-showcase-grid");
       if (!grid) return;
       const visibleCats = adminState.categories.filter(c => c.visible !== false);
-      grid.innerHTML = visibleCats.map(c => `
-        <button type="button" data-quick-cat="${c.id}"
-          class="group text-left rounded-2xl overflow-hidden bg-obsidian-800 border border-obsidian-700 hover:border-gold-500/50 transition-all card-glow">
-          <div class="aspect-[4/3] overflow-hidden bg-obsidian-900 relative">
-            <img src="${c.image || IMG.cartas}" alt="${c.label}"
-              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-            <div class="absolute inset-0 bg-gradient-to-t from-obsidian-900 via-transparent to-transparent"></div>
-            <span class="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-obsidian-950/80 border border-gold-500/30 text-gold-400 text-xs font-semibold">${c.badge || c.label}</span>
-          </div>
-          <div class="p-4">
-            <h3 class="font-bold text-white group-hover:text-gold-400 transition-colors">${c.label}</h3>
-            <p class="text-xs text-gray-400 mt-1">${c.subtitle || ""}</p>
-          </div>
-        </button>
-      `).join("");
+      const restCount = Math.max(0, visibleCats.length - 3);
+
+      grid.innerHTML = visibleCats.map((c, idx) => {
+        let spanCls = "col-span-1 md:col-span-2 min-h-[160px] md:min-h-0";
+        let titleCls = "text-base sm:text-lg";
+        if (idx === 0) {
+          spanCls = "col-span-2 md:col-span-3 md:row-span-2 min-h-[210px] md:min-h-0";
+          titleCls = "text-xl sm:text-2xl";
+        } else if (idx === 1 || idx === 2) {
+          spanCls = "col-span-1 md:col-span-3 min-h-[165px] md:min-h-0";
+        } else if (restCount === 1) {
+          spanCls = "col-span-2 md:col-span-6 min-h-[165px] md:min-h-0";
+        } else if (restCount === 2) {
+          spanCls = "col-span-1 md:col-span-3 min-h-[165px] md:min-h-0";
+        } else if (restCount % 2 === 1 && idx === visibleCats.length - 1) {
+          spanCls = "col-span-2 md:col-span-2 min-h-[160px] md:min-h-0";
+        }
+
+        return `
+          <button type="button" data-quick-cat="${c.id}"
+            class="${spanCls} group relative text-left rounded-3xl overflow-hidden bg-obsidian-800 border border-obsidian-700 hover:border-gold-500/60 transition-all card-glow flex flex-col justify-end p-4 sm:p-5">
+            <img src="${c.image || IMG.cartas}" alt="${c.label}" onerror="this.onerror=null;this.src=IMG.cartas;"
+              class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+            <div class="absolute inset-0 bg-gradient-to-t from-obsidian-950 via-obsidian-950/65 to-obsidian-950/15"></div>
+            <div class="relative z-10 flex items-end justify-between gap-3 w-full">
+              <div class="min-w-0 space-y-1">
+                <span class="inline-block px-2.5 py-0.5 rounded-lg bg-obsidian-950/85 border border-gold-500/35 text-gold-400 text-[10px] sm:text-xs font-bold uppercase tracking-wider">${c.badge || c.label}</span>
+                <h3 class="font-extrabold text-white group-hover:text-gold-400 transition-colors leading-tight ${titleCls}">${c.label}</h3>
+                <p class="text-[11px] sm:text-xs text-gray-300 line-clamp-2">${c.subtitle || ""}</p>
+              </div>
+              <span class="shrink-0 w-8 h-8 rounded-full bg-obsidian-950/75 border border-white/15 flex items-center justify-center text-gold-400 group-hover:bg-gold-500 group-hover:text-obsidian-950 transition-colors">
+                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+              </span>
+            </div>
+          </button>
+        `;
+      }).join("");
+      if (window.lucide) lucide.createIcons();
 
       grid.querySelectorAll("[data-quick-cat]").forEach(btn => {
         btn.addEventListener("click", () => {
