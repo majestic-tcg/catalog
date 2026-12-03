@@ -1068,11 +1068,9 @@
       "badge": "Premium",
       "brand": "Majestic Vault",
       "specs": {
-        "Capacidad": "100+ cartas doble forro",
-        "Material": "Cuero PU + microfibra",
-        "Cierre": "4 imanes neodimio",
-        "Color": "Esmeralda / Oro",
-        "Categoría": "Accesorios",
+        "Material": "Lata",
+        "Color": "Oro",
+        "Categoría": "Deck Boxes",
         "Rareza": "Gold Rare"
       },
       "description": "Lata metálica para guardar tus cartas",
@@ -1138,5 +1136,5 @@
       "visible": false
     }
   ],
-  "updatedAt": "2026-12-03T14:59:35.955Z"
+  "updatedAt": "2026-12-03T15:01:04.473Z"
 }
