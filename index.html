@@ -914,6 +914,7 @@
       <div class="px-3 sm:px-5 py-2.5 border-b border-obsidian-700/80 bg-obsidian-900 flex items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap shrink-0" id="admin-tabs">
         <button type="button" data-admin-tab="products" class="admin-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors">Productos</button>
         <button type="button" data-admin-tab="categories" class="admin-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors">Categorías</button>
+        <button type="button" data-admin-tab="accessories" class="admin-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors">Accesorios</button>
         <button type="button" data-admin-tab="posts" class="admin-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors">Publicaciones</button>
         <button type="button" data-admin-tab="links" class="admin-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors">Enlaces</button>
         <button type="button" data-admin-tab="users" class="admin-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors">Usuarios</button>
@@ -1270,6 +1271,20 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Admin Edit Item Modal -->
+  <div id="admin-edit-modal" class="fixed inset-0 z-[65] hidden items-center justify-center p-3 sm:p-5">
+    <div id="admin-edit-backdrop" class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+    <div style="max-height: 88vh; max-height: 88dvh;" class="relative w-full max-w-lg rounded-3xl bg-obsidian-900 border border-obsidian-700 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-obsidian-700 bg-obsidian-950/90 flex items-center justify-between gap-3 shrink-0">
+        <h3 id="admin-edit-modal-title" class="text-base font-bold text-white truncate">Editar elemento</h3>
+        <button id="btn-close-admin-edit" type="button" class="p-2 rounded-xl bg-obsidian-800 text-gray-300 hover:text-white border border-obsidian-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="admin-edit-modal-body" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5"></div>
     </div>
   </div>
 
@@ -2362,6 +2377,8 @@
       editingBannerId: null,
       carouselIndex: 0,
       editingCategoryId: null,
+      editingAccessoryId: null,
+      editingAccTypeId: null,
       repoImages: [],
       repoImagesLoading: false,
       repoImagesError: "",
@@ -3373,6 +3390,239 @@
       m.classList.remove("flex");
     }
 
+    function closeAdminEditModal() {
+      const m = document.getElementById("admin-edit-modal");
+      if (!m) return;
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function openAdminEditModal(kind, itemId = null) {
+      const m = document.getElementById("admin-edit-modal");
+      const titleEl = document.getElementById("admin-edit-modal-title");
+      const bodyEl = document.getElementById("admin-edit-modal-body");
+      if (!m || !titleEl || !bodyEl) return;
+
+      if (kind === "product") {
+        adminState.editingProductId = itemId;
+        const editing = itemId ? PRODUCTS.find(p => p.id === itemId) : null;
+        titleEl.textContent = editing ? "Editar producto" : "Nuevo producto";
+        bodyEl.innerHTML = `
+          <form id="admin-product-form" class="space-y-3">
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Nombre del producto</label>
+              <input id="ap-name" type="text" required placeholder="Nombre del producto" value="${editing ? editing.name.replace(/"/g, '&quot;') : ''}"
+                class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Categoría</label>
+                <select id="ap-cat" class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white">
+                  ${adminState.categories.map(c => `<option value="${c.id}" ${editing?.category === c.id ? 'selected' : ''}>${c.label}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Marca / TCG</label>
+                <input id="ap-brand" type="text" placeholder="Marca / TCG" value="${editing ? editing.brand : 'Majestic Pro'}"
+                  class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Precio (USD)</label>
+                <input id="ap-price" type="number" step="0.01" min="0" required placeholder="0.00" value="${editing ? editing.price : ''}"
+                  class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Stock</label>
+                <input id="ap-stock" type="number" min="0" required placeholder="5" value="${editing ? editing.stock : '5'}"
+                  class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Etiqueta</label>
+                <input id="ap-badge" type="text" placeholder="Etiqueta" value="${editing ? editing.badge : 'Nuevo'}"
+                  class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Rareza (auto-precio TCGPlayer)</label>
+                <select id="ap-rarity" aria-label="Rareza" class="w-full px-2.5 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white">
+                  <option value="">Sin rareza</option>
+                  <option value="Common" ${(editing?.rarity || editing?.specs?.Rareza) === 'Common' ? 'selected' : ''}>Common</option>
+                  <option value="Rare" ${(editing?.rarity || editing?.specs?.Rareza) === 'Rare' ? 'selected' : ''}>Rare</option>
+                  <option value="Super Rare" ${(editing?.rarity || editing?.specs?.Rareza) === 'Super Rare' ? 'selected' : ''}>Super Rare</option>
+                  <option value="Ultra Rare" ${(editing?.rarity || editing?.specs?.Rareza) === 'Ultra Rare' ? 'selected' : ''}>Ultra Rare</option>
+                  <option value="Secret Rare" ${(editing?.rarity || editing?.specs?.Rareza) === 'Secret Rare' ? 'selected' : ''}>Secret Rare</option>
+                  <option value="Ultimate Rare" ${(editing?.rarity || editing?.specs?.Rareza) === 'Ultimate Rare' ? 'selected' : ''}>Ultimate Rare</option>
+                  <option value="Gold Rare" ${(editing?.rarity || editing?.specs?.Rareza) === 'Gold Rare' ? 'selected' : ''}>Gold Rare</option>
+                  <option value="Platinum Rare" ${(editing?.rarity || editing?.specs?.Rareza) === 'Platinum Rare' ? 'selected' : ''}>Platinum Rare</option>
+                  <option value="Quarter Century" ${((editing?.rarity || editing?.specs?.Rareza) || '').includes('Quarter') ? 'selected' : ''}>Quarter Century</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Imagen</label>
+              <input id="ap-image" type="text" placeholder="URL o archivo de imagen (opcional)" value="${editing ? editing.image : ''}"
+                class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+              ${getRepoImageSelectHtml("ap-image")}
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Descripción</label>
+              <textarea id="ap-desc" rows="3" placeholder="Descripción breve"
+                class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white">${editing ? editing.description : ''}</textarea>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs text-gray-200 cursor-pointer">
+              <input id="ap-visible" type="checkbox" ${editing ? (editing.visible !== false ? 'checked' : '') : 'checked'} class="w-4 h-4 rounded text-emerald-500" />
+              <span>Producto público en tienda</span>
+            </label>
+            <div class="flex gap-2 pt-2">
+              <button type="button" id="ap-cancel" class="px-4 py-2.5 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs font-semibold text-gray-200">Cancelar</button>
+              <button type="submit" class="flex-1 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs">
+                ${editing ? "Guardar cambios" : "Agregar producto"}
+              </button>
+            </div>
+          </form>
+        `;
+      } else if (kind === "accessory") {
+        adminState.editingAccessoryId = itemId;
+        const edAcc = itemId ? PRODUCTS.find(p => p.id === itemId) : null;
+        const accCategories = adminState.categories.filter(c => c.id !== "cartas" && c.id !== "sellados");
+        const selectedCatId = edAcc ? edAcc.category : (accCategories[0]?.id || "accesorios");
+        const selectedCatObj = adminState.categories.find(c => c.id === selectedCatId);
+        const defaultSpecs = selectedCatObj && Array.isArray(selectedCatObj.specFields) && selectedCatObj.specFields.length > 0
+          ? selectedCatObj.specFields.map(k => [k, ""])
+          : [["Medida", ""], ["Material", ""], ["Capacidad", ""]];
+        const currentSpecs = edAcc && edAcc.specs && Object.keys(edAcc.specs).length > 0
+          ? Object.entries(edAcc.specs)
+          : defaultSpecs;
+
+        titleEl.textContent = edAcc ? "Editar accesorio y características" : "Nuevo accesorio";
+        bodyEl.innerHTML = `
+          <form id="admin-accessory-form" class="space-y-3">
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Nombre del accesorio</label>
+              <input id="acc-name" type="text" required placeholder="Ej. Deckbox Magnético" value="${edAcc ? edAcc.name.replace(/"/g, '&quot;') : ''}"
+                class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Tipo</label>
+                <select id="acc-cat" class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white">
+                  ${accCategories.map(c => `<option value="${c.id}" ${selectedCatId === c.id ? 'selected' : ''}>${c.label}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Marca</label>
+                <input id="acc-brand" type="text" placeholder="Marca" value="${edAcc ? (edAcc.brand || 'Majestic Vault') : 'Majestic Vault'}"
+                  class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Precio</label>
+                <input id="acc-price" type="number" step="0.01" min="0" required placeholder="0.00" value="${edAcc ? edAcc.price : ''}"
+                  class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Stock</label>
+                <input id="acc-stock" type="number" min="0" required placeholder="5" value="${edAcc ? edAcc.stock : '5'}"
+                  class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Etiqueta</label>
+                <input id="acc-badge" type="text" placeholder="Etiqueta" value="${edAcc ? (edAcc.badge || '') : 'Nuevo'}"
+                  class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Imagen</label>
+              <input id="acc-image" type="text" placeholder="Imagen del accesorio" value="${edAcc ? (edAcc.image || '') : ''}"
+                class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+              ${getRepoImageSelectHtml("acc-image")}
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Descripción</label>
+              <textarea id="acc-desc" rows="2" placeholder="Descripción"
+                class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white">${edAcc ? (edAcc.description || '') : ''}</textarea>
+            </div>
+
+            <div class="space-y-2 pt-2 border-t border-obsidian-800">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-gold-400">Características (visibles al cliente)</span>
+                <button type="button" id="btn-add-acc-spec" class="px-2.5 py-1 rounded-lg bg-obsidian-700 hover:bg-obsidian-600 text-[11px] font-semibold text-white">
+                  + Característica
+                </button>
+              </div>
+              <div id="acc-specs-rows" class="space-y-2">
+                ${currentSpecs.map(([k, v]) => `
+                  <div class="acc-spec-row flex items-center gap-1.5">
+                    <input type="text" class="acc-spec-key w-2/5 px-2.5 py-1.5 rounded-lg bg-obsidian-800 border border-obsidian-600 text-xs text-gold-400 font-semibold" placeholder="Ej. Medida" value="${String(k).replace(/"/g, '&quot;')}" />
+                    <input type="text" class="acc-spec-val flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-obsidian-800 border border-obsidian-600 text-xs text-white" placeholder="Ej. 62 × 89 mm" value="${String(v).replace(/"/g, '&quot;')}" />
+                    <button type="button" class="btn-del-acc-spec px-2 py-1.5 rounded-lg bg-rose-500/20 text-xs text-rose-300">×</button>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+
+            <label class="inline-flex items-center gap-2 text-xs text-gray-200 cursor-pointer">
+              <input id="acc-visible" type="checkbox" ${edAcc ? (edAcc.visible !== false ? 'checked' : '') : 'checked'} class="w-4 h-4 rounded text-emerald-500" />
+              <span>Visible en tienda</span>
+            </label>
+
+            <div class="flex gap-2 pt-2">
+              <button type="button" id="acc-cancel" class="px-4 py-2.5 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs font-semibold text-gray-200">Cancelar</button>
+              <button type="submit" class="flex-1 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs">
+                ${edAcc ? "Guardar accesorio" : "Crear accesorio"}
+              </button>
+            </div>
+          </form>
+        `;
+      } else if (kind === "acctype") {
+        adminState.editingAccTypeId = itemId;
+        const edType = itemId ? adminState.categories.find(c => c.id === itemId) : null;
+        titleEl.textContent = edType ? "Editar tipo de accesorio" : "Nuevo tipo de accesorio";
+        bodyEl.innerHTML = `
+          <form id="admin-acctype-form" class="space-y-3">
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Nombre del tipo</label>
+              <input id="at-label" type="text" required placeholder="Ej. Playmats, Dados, Forros" value="${edType ? edType.label.replace(/"/g, '&quot;') : ''}"
+                class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Etiqueta corta</label>
+              <input id="at-badge" type="text" placeholder="Ej. Torneo & Archivo" value="${edType ? (edType.badge || '') : ''}"
+                class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Descripción corta</label>
+              <input id="at-subtitle" type="text" placeholder="Descripción corta" value="${edType ? (edType.subtitle || '') : ''}"
+                class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Características base (separadas por coma)</label>
+              <input id="at-specs" type="text" placeholder="Medida, Material, Capacidad, Cierre" value="${edType && Array.isArray(edType.specFields) ? edType.specFields.join(', ') : ''}"
+                class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Imagen del tipo</label>
+              <input id="at-image" type="text" placeholder="Imagen del tipo (opcional)" value="${edType ? (edType.image || '') : ''}"
+                class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-white" />
+              ${getRepoImageSelectHtml("at-image")}
+            </div>
+            <div class="flex gap-2 pt-2">
+              <button type="button" id="at-cancel" class="px-4 py-2.5 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs font-semibold text-gray-200">Cancelar</button>
+              <button type="submit" class="flex-1 py-2.5 rounded-xl bg-arcane-500 hover:bg-arcane-400 text-white font-bold text-xs">
+                ${edType ? "Guardar tipo" : "Crear tipo de accesorio"}
+              </button>
+            </div>
+          </form>
+        `;
+      }
+
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      if (window.lucide) lucide.createIcons();
+    }
+
     function openAdminPanel() {
       const m = document.getElementById("admin-panel-modal");
       m.classList.remove("hidden");
@@ -3404,60 +3654,17 @@
       const tab = adminState.activeTab;
 
       if (tab === "products") {
-        const editing = PRODUCTS.find(p => p.id === adminState.editingProductId);
         box.innerHTML = `
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <form id="admin-product-form" class="lg:col-span-1 p-5 rounded-2xl bg-obsidian-800/70 border border-obsidian-700 space-y-3 h-fit">
-              <h4 class="font-bold text-white text-sm">${editing ? "Editar producto" : "Nuevo producto"}</h4>
-              <input id="ap-name" type="text" required placeholder="Nombre del producto" value="${editing ? editing.name.replace(/"/g, '&quot;') : ''}"
-                class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white" />
-              <div class="grid grid-cols-2 gap-2">
-                <select id="ap-cat" class="px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white">
-                  ${adminState.categories.map(c => `<option value="${c.id}" ${editing?.category === c.id ? 'selected' : ''}>${c.label}</option>`).join("")}
-                </select>
-                <input id="ap-brand" type="text" placeholder="Marca / TCG" value="${editing ? editing.brand : 'Majestic Pro'}"
-                  class="px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white" />
-              </div>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <input id="ap-price" type="number" step="0.01" min="0" required placeholder="Precio" value="${editing ? editing.price : ''}"
-                  class="px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white" />
-                <input id="ap-stock" type="number" min="0" required placeholder="Stock" value="${editing ? editing.stock : '5'}"
-                  class="px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white" />
-                <input id="ap-badge" type="text" placeholder="Etiqueta" value="${editing ? editing.badge : 'Nuevo'}"
-                  class="px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white" />
-                <select id="ap-rarity" aria-label="Rareza" class="px-2.5 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white">
-                  <option value="">Sin rareza</option>
-                  <option value="Common" ${(editing?.rarity || editing?.specs?.Rareza) === 'Common' ? 'selected' : ''}>Common</option>
-                  <option value="Rare" ${(editing?.rarity || editing?.specs?.Rareza) === 'Rare' ? 'selected' : ''}>Rare</option>
-                  <option value="Super Rare" ${(editing?.rarity || editing?.specs?.Rareza) === 'Super Rare' ? 'selected' : ''}>Super Rare</option>
-                  <option value="Ultra Rare" ${(editing?.rarity || editing?.specs?.Rareza) === 'Ultra Rare' ? 'selected' : ''}>Ultra Rare</option>
-                  <option value="Secret Rare" ${(editing?.rarity || editing?.specs?.Rareza) === 'Secret Rare' ? 'selected' : ''}>Secret Rare</option>
-                  <option value="Ultimate Rare" ${(editing?.rarity || editing?.specs?.Rareza) === 'Ultimate Rare' ? 'selected' : ''}>Ultimate Rare</option>
-                  <option value="Gold Rare" ${(editing?.rarity || editing?.specs?.Rareza) === 'Gold Rare' ? 'selected' : ''}>Gold Rare</option>
-                  <option value="Platinum Rare" ${(editing?.rarity || editing?.specs?.Rareza) === 'Platinum Rare' ? 'selected' : ''}>Platinum Rare</option>
-                  <option value="Quarter Century" ${((editing?.rarity || editing?.specs?.Rareza) || '').includes('Quarter') ? 'selected' : ''}>Quarter Century</option>
-                </select>
-              </div>
-              <div>
-                <input id="ap-image" type="text" placeholder="URL o archivo de imagen (opcional)" value="${editing ? editing.image : ''}"
-                  class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white" />
-                ${getRepoImageSelectHtml("ap-image")}
-              </div>
-              <textarea id="ap-desc" rows="3" placeholder="Descripción breve"
-                class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white">${editing ? editing.description : ''}</textarea>
-              <label class="inline-flex items-center gap-2 text-xs text-gray-200 cursor-pointer">
-                <input id="ap-visible" type="checkbox" ${editing ? (editing.visible !== false ? 'checked' : '') : 'checked'} class="w-4 h-4 rounded text-emerald-500" />
-                <span>Producto público en tienda</span>
-              </label>
-              <div class="flex gap-2">
-                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs">
-                  ${editing ? "Guardar cambios" : "Agregar producto"}
-                </button>
-                ${editing ? `<button type="button" id="ap-cancel" class="px-3 py-2.5 rounded-xl bg-obsidian-700 text-xs text-white">Cancelar</button>` : ''}
-              </div>
-            </form>
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <p class="text-xs text-gray-400">Mostrando <strong class="text-white">${PRODUCTS.length}</strong> productos en inventario</p>
+              <button type="button" id="btn-new-product-modal" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Nuevo producto</span>
+              </button>
+            </div>
 
-            <div class="lg:col-span-2 space-y-3">
+            <div class="space-y-3">
               <div class="p-3.5 rounded-2xl bg-obsidian-800/70 border border-obsidian-700 flex flex-wrap items-center justify-between gap-3">
                 <div class="text-xs">
                   <span class="font-bold text-white block">Importar mazo Yu-Gi-Oh! (.ydk + .cdb)</span>
@@ -3517,6 +3724,64 @@
                   </div>
                 </div>
               `).join("")}
+            </div>
+          </div>
+        `;
+      } else if (tab === "accessories") {
+        const accCategories = adminState.categories.filter(c => c.id !== "cartas" && c.id !== "sellados");
+        const allAccProducts = PRODUCTS.filter(p => p.category !== "cartas" && p.category !== "sellados");
+
+        box.innerHTML = `
+          <div class="space-y-4">
+            <div class="p-4 rounded-2xl bg-obsidian-800/60 border border-obsidian-700 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="font-bold text-white text-sm">Tipos de Accesorios</h4>
+                <button type="button" id="btn-new-acctype-modal" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-arcane-500 hover:bg-arcane-400 text-white font-bold text-xs">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Nuevo tipo</span>
+                </button>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${accCategories.map(c => `
+                  <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs">
+                    <span class="font-bold text-white">${c.label}</span>
+                    <button type="button" data-at-edit="${c.id}" class="text-gold-400 hover:underline font-semibold">Editar</button>
+                    ${accCategories.length > 1 ? `<button type="button" data-at-del="${c.id}" class="text-rose-400 hover:text-rose-300">×</button>` : ''}
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <h4 class="font-bold text-white text-sm">Accesorios (${allAccProducts.length})</h4>
+              <button type="button" id="btn-new-accessory-modal" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Nuevo accesorio</span>
+              </button>
+            </div>
+
+            <div class="space-y-2.5">
+              ${allAccProducts.map(p => {
+                const specEntries = p.specs ? Object.entries(p.specs) : [];
+                return `
+                  <div class="p-3.5 rounded-2xl bg-obsidian-800/60 border border-obsidian-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                      <img src="${p.image || IMG.accesorios}" alt="" class="w-14 h-14 rounded-xl object-cover bg-obsidian-950 shrink-0" />
+                      <div class="min-w-0 space-y-1">
+                        <p class="text-sm font-bold text-white truncate">${p.name}</p>
+                        <p class="text-xs text-gray-400">${p.categoryLabel} · <strong class="text-gold-400">${formatMoney(p.price)}</strong> · Stock: ${p.stock}</p>
+                        <div class="flex flex-wrap gap-1">
+                          ${specEntries.slice(0, 4).map(([k, v]) => `<span class="px-2 py-0.5 rounded bg-obsidian-900 border border-obsidian-700 text-[10px] text-gray-300"><strong class="text-gold-400">${k}:</strong> ${v}</span>`).join("")}
+                        </div>
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <button type="button" data-acc-edit="${p.id}" class="px-3 py-1.5 rounded-lg bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs">Editar características</button>
+                      <button type="button" data-ap-del="${p.id}" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-xs text-rose-300">Eliminar</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
             </div>
           </div>
         `;
@@ -4228,9 +4493,14 @@
       contentBox.addEventListener("click", e => {
         const t = e.target;
         // Productos
-        if (t.dataset.apEdit) {
-          adminState.editingProductId = t.dataset.apEdit;
-          renderAdminTabContent();
+        if (t.id === "btn-new-product-modal" || t.closest("#btn-new-product-modal")) {
+          openAdminEditModal("product", null);
+        } else if (t.id === "btn-new-accessory-modal" || t.closest("#btn-new-accessory-modal")) {
+          openAdminEditModal("accessory", null);
+        } else if (t.id === "btn-new-acctype-modal" || t.closest("#btn-new-acctype-modal")) {
+          openAdminEditModal("acctype", null);
+        } else if (t.dataset.apEdit) {
+          openAdminEditModal("product", t.dataset.apEdit);
         } else if (t.dataset.apDel) {
           const idx = PRODUCTS.findIndex(p => p.id === t.dataset.apDel);
           if (idx >= 0) PRODUCTS.splice(idx, 1);
@@ -4240,7 +4510,43 @@
           showToast("Producto eliminado");
         } else if (t.id === "ap-cancel") {
           adminState.editingProductId = null;
+          closeAdminEditModal();
+        }
+        // Categorías
+        else if (t.dataset.accEdit) {
+          openAdminEditModal("accessory", t.dataset.accEdit);
+        } else if (t.id === "acc-cancel") {
+          adminState.editingAccessoryId = null;
+          closeAdminEditModal();
+        } else if (t.dataset.atEdit) {
+          openAdminEditModal("acctype", t.dataset.atEdit);
+        } else if (t.id === "at-cancel") {
+          adminState.editingAccTypeId = null;
+          closeAdminEditModal();
+        } else if (t.dataset.atDel) {
+          adminState.categories = adminState.categories.filter(c => c.id !== t.dataset.atDel);
+          if (state.category === t.dataset.atDel) state.category = "all";
+          persistAdminData();
+          renderCategoryShowcase();
+          renderCategoryTabs();
+          renderProducts();
           renderAdminTabContent();
+          showToast("Tipo de accesorio eliminado");
+        } else if (t.id === "btn-add-acc-spec") {
+          const rows = document.getElementById("acc-specs-rows");
+          if (rows) {
+            const div = document.createElement("div");
+            div.className = "acc-spec-row flex items-center gap-1.5";
+            div.innerHTML = `
+              <input type="text" class="acc-spec-key w-2/5 px-2.5 py-1.5 rounded-lg bg-obsidian-900 border border-obsidian-600 text-xs text-gold-400 font-semibold" placeholder="Característica" value="" />
+              <input type="text" class="acc-spec-val flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-obsidian-900 border border-obsidian-600 text-xs text-white" placeholder="Valor" value="" />
+              <button type="button" class="btn-del-acc-spec px-2 py-1.5 rounded-lg bg-rose-500/20 text-xs text-rose-300">×</button>
+            `;
+            rows.appendChild(div);
+          }
+        } else if (t.classList && t.classList.contains("btn-del-acc-spec")) {
+          const row = t.closest(".acc-spec-row");
+          if (row) row.remove();
         }
         // Categorías
         else if (t.dataset.acEdit) {
@@ -4420,6 +4726,72 @@
           }
           persistAdminData();
           renderProducts();
+          closeAdminEditModal();
+          renderAdminTabContent();
+        } else if (fid === "admin-acctype-form") {
+          const label = document.getElementById("at-label").value.trim();
+          const slug = adminState.editingAccTypeId || label.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || ("acc-" + Date.now());
+          const rawSpecs = (document.getElementById("at-specs")?.value || "").split(",").map(s => s.trim()).filter(Boolean);
+          const data = {
+            id: slug,
+            label,
+            badge: document.getElementById("at-badge").value.trim() || label,
+            subtitle: document.getElementById("at-subtitle").value.trim(),
+            image: document.getElementById("at-image").value.trim() || IMG.accesorios,
+            specFields: rawSpecs,
+            visible: true
+          };
+          if (adminState.editingAccTypeId) {
+            adminState.categories = adminState.categories.map(c => c.id === adminState.editingAccTypeId ? { ...c, ...data } : c);
+            PRODUCTS.forEach(p => { if (p.category === data.id) p.categoryLabel = data.label; });
+            adminState.editingAccTypeId = null;
+            showToast("Tipo de accesorio actualizado");
+          } else {
+            adminState.categories.push(data);
+            showToast("Nuevo tipo de accesorio creado");
+          }
+          persistAdminData();
+          renderCategoryShowcase();
+          renderCategoryTabs();
+          renderProducts();
+          closeAdminEditModal();
+          renderAdminTabContent();
+        } else if (fid === "admin-accessory-form") {
+          const cat = document.getElementById("acc-cat").value;
+          const catObj = adminState.categories.find(c => c.id === cat);
+          const catLabel = catObj ? catObj.label : cat;
+          const specsObj = {};
+          document.querySelectorAll("#acc-specs-rows .acc-spec-row").forEach(row => {
+            const k = row.querySelector(".acc-spec-key")?.value.trim();
+            const v = row.querySelector(".acc-spec-val")?.value.trim();
+            if (k && v) specsObj[k] = v;
+          });
+          const data = {
+            id: adminState.editingAccessoryId || ("acc-" + Date.now()),
+            name: document.getElementById("acc-name").value.trim(),
+            category: cat,
+            categoryLabel: catLabel,
+            price: parseFloat(document.getElementById("acc-price").value) || 0,
+            stock: parseInt(document.getElementById("acc-stock").value, 10) || 0,
+            badge: document.getElementById("acc-badge").value.trim() || "Nuevo",
+            brand: document.getElementById("acc-brand").value.trim() || "Majestic",
+            visible: document.getElementById("acc-visible").checked,
+            specs: specsObj,
+            description: document.getElementById("acc-desc").value.trim() || "Accesorio disponible en tienda.",
+            image: document.getElementById("acc-image").value.trim() || (catObj && catObj.image) || IMG.accesorios
+          };
+          if (adminState.editingAccessoryId) {
+            const idx = PRODUCTS.findIndex(p => p.id === adminState.editingAccessoryId);
+            if (idx >= 0) PRODUCTS[idx] = { ...PRODUCTS[idx], ...data };
+            adminState.editingAccessoryId = null;
+            showToast("Accesorio y características actualizados");
+          } else {
+            PRODUCTS.unshift(data);
+            showToast("Accesorio creado");
+          }
+          persistAdminData();
+          renderProducts();
+          closeAdminEditModal();
           renderAdminTabContent();
         } else if (fid === "admin-category-form") {
           const label = document.getElementById("ac-label").value.trim();
@@ -4610,6 +4982,18 @@
           document.getElementById("ab-cta-url").value = e.target.value;
           const nt = document.getElementById("ab-new-tab");
           if (nt) nt.checked = e.target.value.startsWith("http");
+        } else if (e.target.id === "acc-cat" && !adminState.editingAccessoryId) {
+          const catObj = adminState.categories.find(c => c.id === e.target.value);
+          const rows = document.getElementById("acc-specs-rows");
+          if (rows && catObj && Array.isArray(catObj.specFields) && catObj.specFields.length > 0) {
+            rows.innerHTML = catObj.specFields.map(k => `
+              <div class="acc-spec-row flex items-center gap-1.5">
+                <input type="text" class="acc-spec-key w-2/5 px-2.5 py-1.5 rounded-lg bg-obsidian-900 border border-obsidian-600 text-xs text-gold-400 font-semibold" value="${k}" />
+                <input type="text" class="acc-spec-val flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-obsidian-900 border border-obsidian-600 text-xs text-white" placeholder="Valor" value="" />
+                <button type="button" class="btn-del-acc-spec px-2 py-1.5 rounded-lg bg-rose-500/20 text-xs text-rose-300">×</button>
+              </div>
+            `).join("");
+          }
         } else if (e.target.id === "ap-rarity") {
           const newRarity = e.target.value;
           if (!newRarity) return;
@@ -4895,6 +5279,184 @@
       initYdkImporter();
       initRepoUpdateUploader();
       initUserAuth();
+      ["btn-close-admin-edit", "admin-edit-backdrop"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("click", closeAdminEditModal);
+      });
+      const editModalBody = document.getElementById("admin-edit-modal-body");
+      const adminBox = document.getElementById("admin-tab-content");
+      if (editModalBody && adminBox) {
+        editModalBody.addEventListener("click", e => {
+          const t = e.target;
+          if (t.id === "ap-cancel" || t.id === "acc-cancel" || t.id === "at-cancel") {
+            adminState.editingProductId = null;
+            adminState.editingAccessoryId = null;
+            adminState.editingAccTypeId = null;
+            closeAdminEditModal();
+          } else if (t.id === "btn-add-acc-spec") {
+            const rows = document.getElementById("acc-specs-rows");
+            if (rows) {
+              const div = document.createElement("div");
+              div.className = "acc-spec-row flex items-center gap-1.5";
+              div.innerHTML = `
+                <input type="text" class="acc-spec-key w-2/5 px-2.5 py-1.5 rounded-lg bg-obsidian-800 border border-obsidian-600 text-xs text-gold-400 font-semibold" placeholder="Característica" value="" />
+                <input type="text" class="acc-spec-val flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-obsidian-800 border border-obsidian-600 text-xs text-white" placeholder="Valor" value="" />
+                <button type="button" class="btn-del-acc-spec px-2 py-1.5 rounded-lg bg-rose-500/20 text-xs text-rose-300">×</button>
+              `;
+              rows.appendChild(div);
+            }
+          } else if (t.classList && t.classList.contains("btn-del-acc-spec")) {
+            const row = t.closest(".acc-spec-row");
+            if (row) row.remove();
+          } else if (t.closest("[data-refresh-repo-imgs]")) {
+            fetchRepoImages(adminState.repoImagesFolder || "").then(() => {
+              showToast("Lista de imágenes actualizada");
+            });
+          }
+        });
+        editModalBody.addEventListener("change", e => {
+          if (e.target.dataset.repoImgTarget && e.target.value) {
+            const targetInp = document.getElementById(e.target.dataset.repoImgTarget);
+            if (targetInp) targetInp.value = e.target.value;
+          } else if (e.target.id === "acc-cat" && !adminState.editingAccessoryId) {
+            const catObj = adminState.categories.find(c => c.id === e.target.value);
+            const rows = document.getElementById("acc-specs-rows");
+            if (rows && catObj && Array.isArray(catObj.specFields) && catObj.specFields.length > 0) {
+              rows.innerHTML = catObj.specFields.map(k => `
+                <div class="acc-spec-row flex items-center gap-1.5">
+                  <input type="text" class="acc-spec-key w-2/5 px-2.5 py-1.5 rounded-lg bg-obsidian-800 border border-obsidian-600 text-xs text-gold-400 font-semibold" value="${k}" />
+                  <input type="text" class="acc-spec-val flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-obsidian-800 border border-obsidian-600 text-xs text-white" placeholder="Valor" value="" />
+                  <button type="button" class="btn-del-acc-spec px-2 py-1.5 rounded-lg bg-rose-500/20 text-xs text-rose-300">×</button>
+                </div>
+              `).join("");
+            }
+          } else if (e.target.id === "ap-rarity") {
+            const newRarity = e.target.value;
+            if (!newRarity) return;
+            const edProd = adminState.editingProductId ? PRODUCTS.find(x => x.id === adminState.editingProductId) : null;
+            const cardName = (document.getElementById("ap-name")?.value || "").split(/\s+[—–-]\s+/)[0].trim();
+            const code = (edProd?.specs?.["Código"] || (edProd?.id || "").replace(/^ygo-/, "")).replace(/\D/g, "");
+            if (!code && !cardName) return;
+            showToast(`Buscando precio TCGPlayer (${newRarity})...`);
+            fetchTcgPriceForCardByRarity({ code, name: cardName }, newRarity).then(price => {
+              if (price > 0) {
+                const priceInp = document.getElementById("ap-price");
+                if (priceInp) {
+                  priceInp.value = price.toFixed(2);
+                  priceInp.classList.add("border-emerald-400");
+                  setTimeout(() => priceInp.classList.remove("border-emerald-400"), 1500);
+                }
+                showToast(`Precio TCGPlayer (${newRarity}): $${price.toFixed(2)}`);
+              } else {
+                showToast("No se encontró precio en TCGPlayer para esa carta/rareza", "error");
+              }
+            });
+          }
+        });
+        editModalBody.addEventListener("submit", e => {
+          e.preventDefault();
+          const fid = e.target.id;
+          if (fid === "admin-product-form") {
+            const cat = document.getElementById("ap-cat").value;
+            const catObj = adminState.categories.find(c => c.id === cat);
+            const catLabel = catObj ? catObj.label : cat;
+            const imgVal = document.getElementById("ap-image").value.trim() || (catObj && catObj.image) || IMG[cat] || IMG.cartas;
+            const data = {
+              id: adminState.editingProductId || ("prod-" + Date.now()),
+              name: document.getElementById("ap-name").value.trim(),
+              category: cat,
+              categoryLabel: catLabel,
+              price: parseFloat(document.getElementById("ap-price").value) || 0,
+              stock: parseInt(document.getElementById("ap-stock").value, 10) || 0,
+              badge: document.getElementById("ap-badge").value.trim() || "Nuevo",
+              rarity: document.getElementById("ap-rarity") ? document.getElementById("ap-rarity").value : "",
+              brand: document.getElementById("ap-brand").value.trim() || "Majestic",
+              visible: document.getElementById("ap-visible").checked,
+              specs: { ...(adminState.editingProductId ? (PRODUCTS.find(x => x.id === adminState.editingProductId)?.specs || {}) : {}), "Categoría": catLabel, ...(document.getElementById("ap-rarity")?.value ? { "Rareza": document.getElementById("ap-rarity").value } : {}) },
+              description: document.getElementById("ap-desc").value.trim() || "Producto disponible en tienda.",
+              image: imgVal
+            };
+            if (adminState.editingProductId) {
+              const idx = PRODUCTS.findIndex(p => p.id === adminState.editingProductId);
+              if (idx >= 0) PRODUCTS[idx] = { ...PRODUCTS[idx], ...data };
+              adminState.editingProductId = null;
+              showToast("Producto actualizado");
+            } else {
+              PRODUCTS.unshift(data);
+              showToast("Producto agregado al catálogo");
+            }
+            persistAdminData();
+            renderProducts();
+            closeAdminEditModal();
+            renderAdminTabContent();
+          } else if (fid === "admin-acctype-form") {
+            const label = document.getElementById("at-label").value.trim();
+            const slug = adminState.editingAccTypeId || label.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || ("acc-" + Date.now());
+            const rawSpecs = (document.getElementById("at-specs")?.value || "").split(",").map(s => s.trim()).filter(Boolean);
+            const data = {
+              id: slug,
+              label,
+              badge: document.getElementById("at-badge").value.trim() || label,
+              subtitle: document.getElementById("at-subtitle").value.trim(),
+              image: document.getElementById("at-image").value.trim() || IMG.accesorios,
+              specFields: rawSpecs,
+              visible: true
+            };
+            if (adminState.editingAccTypeId) {
+              adminState.categories = adminState.categories.map(c => c.id === adminState.editingAccTypeId ? { ...c, ...data } : c);
+              PRODUCTS.forEach(p => { if (p.category === data.id) p.categoryLabel = data.label; });
+              adminState.editingAccTypeId = null;
+              showToast("Tipo de accesorio actualizado");
+            } else {
+              adminState.categories.push(data);
+              showToast("Nuevo tipo de accesorio creado");
+            }
+            persistAdminData();
+            renderCategoryShowcase();
+            renderCategoryTabs();
+            renderProducts();
+            closeAdminEditModal();
+            renderAdminTabContent();
+          } else if (fid === "admin-accessory-form") {
+            const cat = document.getElementById("acc-cat").value;
+            const catObj = adminState.categories.find(c => c.id === cat);
+            const catLabel = catObj ? catObj.label : cat;
+            const specsObj = {};
+            document.querySelectorAll("#acc-specs-rows .acc-spec-row").forEach(row => {
+              const k = row.querySelector(".acc-spec-key")?.value.trim();
+              const v = row.querySelector(".acc-spec-val")?.value.trim();
+              if (k && v) specsObj[k] = v;
+            });
+            const data = {
+              id: adminState.editingAccessoryId || ("acc-" + Date.now()),
+              name: document.getElementById("acc-name").value.trim(),
+              category: cat,
+              categoryLabel: catLabel,
+              price: parseFloat(document.getElementById("acc-price").value) || 0,
+              stock: parseInt(document.getElementById("acc-stock").value, 10) || 0,
+              badge: document.getElementById("acc-badge").value.trim() || "Nuevo",
+              brand: document.getElementById("acc-brand").value.trim() || "Majestic",
+              visible: document.getElementById("acc-visible").checked,
+              specs: specsObj,
+              description: document.getElementById("acc-desc").value.trim() || "Accesorio disponible en tienda.",
+              image: document.getElementById("acc-image").value.trim() || (catObj && catObj.image) || IMG.accesorios
+            };
+            if (adminState.editingAccessoryId) {
+              const idx = PRODUCTS.findIndex(p => p.id === adminState.editingAccessoryId);
+              if (idx >= 0) PRODUCTS[idx] = { ...PRODUCTS[idx], ...data };
+              adminState.editingAccessoryId = null;
+              showToast("Accesorio y características actualizados");
+            } else {
+              PRODUCTS.unshift(data);
+              showToast("Accesorio creado");
+            }
+            persistAdminData();
+            renderProducts();
+            closeAdminEditModal();
+            renderAdminTabContent();
+          }
+        });
+      }
     }
 
     let currentUser = null;
