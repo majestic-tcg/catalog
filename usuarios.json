@@ -32,7 +32,18 @@
       "phone": "+53 50000000",
       "avatar": "",
       "tag": ""
+    },
+    {
+      "id": "USR-Z3FY7K",
+      "username": "noam_22",
+      "name": "Noam Eclat",
+      "phone": "+53 51027266",
+      "contact": "+53 51027266",
+      "password": "mist2026",
+      "role": "Usuario",
+      "status": "Activo",
+      "verified": true
     }
   ],
-  "updatedAt": "2026-12-03T15:01:51.707Z"
+  "updatedAt": "2026-12-11T15:45:51.233Z"
 }
