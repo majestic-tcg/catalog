@@ -1596,6 +1596,16 @@
 
       grid.querySelectorAll("[data-quick-cat]").forEach(btn => {
         btn.addEventListener("click", () => {
+          const catObj = adminState.categories.find(c => c.id === btn.dataset.quickCat);
+          if (catObj && catObj.type === "link" && catObj.url) {
+            const targetUrl = String(catObj.url).trim();
+            if (/^https?:\/\//i.test(targetUrl)) {
+              window.open(targetUrl, "_blank", "noopener");
+            } else {
+              window.location.href = targetUrl;
+            }
+            return;
+          }
           state.category = btn.dataset.quickCat;
           state.wishlistOnly = false;
           renderCategoryTabs();
@@ -1609,7 +1619,7 @@
     function renderCategoryTabs() {
       const container = document.getElementById("category-tabs");
       if (!container) return;
-      const visibleCats = adminState.categories.filter(c => c.visible !== false);
+      const visibleCats = adminState.categories.filter(c => c.visible !== false && c.type !== "link");
       const allTabs = [{ id: "all", label: "Todos" }, ...visibleCats];
       container.innerHTML = allTabs.map(c => {
         const active = c.id === state.category;
@@ -4089,6 +4099,18 @@
                 class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white" />
               <textarea id="ac-subtitle" rows="2" placeholder="Descripción breve"
                 class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white">${ed ? (ed.subtitle || '') : ''}</textarea>
+              <div class="space-y-2 p-3 rounded-xl bg-obsidian-900/70 border border-obsidian-700">
+                <label for="ac-type" class="block text-[11px] font-bold text-gray-300">Tipo de categoría</label>
+                <select id="ac-type" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-obsidian-600 text-xs text-white">
+                  <option value="filter" ${(!ed || ed.type !== 'link') ? 'selected' : ''}>Filtro de catálogo</option>
+                  <option value="link" ${(ed && ed.type === 'link') ? 'selected' : ''}>Acceso directo (URL)</option>
+                </select>
+                <div id="ac-url-wrap" class="${(ed && ed.type === 'link') ? '' : 'hidden'}">
+                  <input id="ac-url" type="text" placeholder="Ej: recetas.html o https://..." value="${ed ? (ed.url || '').replace(/"/g, '&quot;') : ''}"
+                    class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-obsidian-600 text-xs text-white" />
+                  <p class="text-[10px] text-gray-400 mt-1">Al tocarla en el Bento Box abrirá esta página o enlace.</p>
+                </div>
+              </div>
               <div>
                 <input id="ac-image" type="text" placeholder="URL o archivo de imagen (opcional)" value="${ed ? (ed.image || '') : ''}"
                   class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white" />
@@ -4108,8 +4130,8 @@
                   <div class="flex items-center gap-3 min-w-0">
                     <img src="${c.image || IMG.cartas}" alt="" class="w-14 h-11 rounded-xl object-cover bg-obsidian-950 shrink-0" />
                     <div class="min-w-0">
-                      <p class="text-sm font-bold text-white truncate">${c.label} <span class="text-xs font-normal text-gold-400">(${c.badge || c.id})</span></p>
-                      <p class="text-xs text-gray-400 truncate">${c.subtitle || ""}</p>
+                      <p class="text-sm font-bold text-white truncate">${c.label} <span class="text-xs font-normal text-gold-400">(${c.badge || c.id})</span> ${c.type === "link" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-500/40 text-sky-300 text-[10px] font-bold">Acceso directo</span>` : ""}</p>
+                      <p class="text-xs text-gray-400 truncate">${c.type === "link" && c.url ? `→ ${c.url}` : (c.subtitle || "")}</p>
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -5155,13 +5177,17 @@
         } else if (fid === "admin-category-form") {
           const label = document.getElementById("ac-label").value.trim();
           const slug = adminState.editingCategoryId || label.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || ("cat-" + Date.now());
+          const catType = (document.getElementById("ac-type")?.value === "link") ? "link" : "filter";
+          const catUrl = (document.getElementById("ac-url")?.value || "").trim();
           const data = {
             id: slug,
             label: label,
             badge: document.getElementById("ac-badge").value.trim() || label,
             subtitle: document.getElementById("ac-subtitle").value.trim(),
             image: document.getElementById("ac-image").value.trim() || IMG.cartas,
-            visible: document.getElementById("ac-visible").checked
+            visible: document.getElementById("ac-visible").checked,
+            type: catType,
+            url: catType === "link" ? catUrl : ""
           };
           if (adminState.editingCategoryId) {
             adminState.categories = adminState.categories.map(c => c.id === adminState.editingCategoryId ? data : c);
@@ -5383,6 +5409,11 @@
       });
 
       contentBox.addEventListener("change", e => {
+        if (e.target.id === "ac-type") {
+          const wrap = document.getElementById("ac-url-wrap");
+          if (wrap) wrap.classList.toggle("hidden", e.target.value !== "link");
+          return;
+        }
         const qp = e.target.dataset && e.target.dataset.quickRolePerm;
         if (!qp) return;
         const [roleId, permKey] = qp.split("::");
