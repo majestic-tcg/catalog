@@ -381,15 +381,7 @@
     const DEFAULT_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbyCO7qZCdbeV_JtOn-yCc9FJ2Yj9oysmgpoW9PHdxgDk5y3pPmvNp_gJI5E-5_hWBDo/exec";
 
     function getPubSheetsApiUrl() {
-      if (DEFAULT_SHEETS_API_URL) return DEFAULT_SHEETS_API_URL.trim();
-      try {
-        const raw = localStorage.getItem("majestic_tcg_db_config");
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.sheetsApiUrl) return String(parsed.sheetsApiUrl).trim();
-        }
-      } catch (e) {}
-      return "";
+      return DEFAULT_SHEETS_API_URL.trim();
     }
 
     async function loadPostsDatabase() {
