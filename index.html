@@ -270,7 +270,7 @@
         </button>
 
         <button id="btn-open-admin" type="button" title="Panel de Administración"
-          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600/80 text-gray-200 hover:text-gold-400 text-xs font-semibold transition-colors">
+          class="hidden items-center gap-1.5 px-3 py-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600/80 text-gray-200 hover:text-gold-400 text-xs font-semibold transition-colors">
           <i data-lucide="shield" class="w-4 h-4 text-gold-400"></i>
           <span>Admin</span>
         </button>
@@ -301,7 +301,7 @@
       <a href="publicaciones.html" class="mobile-nav-link block py-2 px-3 rounded-lg hover:bg-obsidian-800 text-gray-200">Publicaciones</a>
       <a href="#faq" class="mobile-nav-link block py-2 px-3 rounded-lg hover:bg-obsidian-800 text-gray-200">Envíos y FAQ</a>
       <button id="btn-mobile-auth" type="button" class="w-full text-left py-2 px-3 rounded-lg hover:bg-obsidian-800 text-gray-200 font-semibold">Mi Cuenta / Iniciar sesión</button>
-      <button id="btn-mobile-admin" type="button" class="w-full text-left py-2 px-3 rounded-lg hover:bg-obsidian-800 text-gold-400 font-semibold">Panel Admin</button>
+      <button id="btn-mobile-admin" type="button" class="hidden w-full text-left py-2 px-3 rounded-lg hover:bg-obsidian-800 text-gold-400 font-semibold">Panel Admin</button>
     </div>
   </header>
 
@@ -3531,9 +3531,16 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function isAdminUser(user) {
+      if (!user || !user.role) return false;
+      const r = String(user.role).trim().toLowerCase();
+      return r === "admin" || r === "administrador";
+    }
+
     function openAdminEntry() {
-      if (adminState.isAuthenticated || (currentUser && currentUser.role === "Admin")) {
+      if (isAdminUser(currentUser) || adminState.isAuthenticated) {
         adminState.isAuthenticated = true;
+        try { localStorage.setItem("majestic_tcg_admin_auth", "1"); } catch (err) {}
         openAdminPanel();
       } else {
         document.getElementById("admin-login-error").classList.add("hidden");
@@ -5638,6 +5645,20 @@
         if (tagEl) tagEl.className = "hidden";
         if (mobBtn) mobBtn.textContent = "Mi Cuenta / Iniciar sesión";
       }
+      const userIsAdmin = isAdminUser(currentUser);
+      const desktopAdminBtn = document.getElementById("btn-open-admin");
+      const mobileAdminBtn = document.getElementById("btn-mobile-admin");
+      if (desktopAdminBtn) {
+        desktopAdminBtn.classList.toggle("hidden", !userIsAdmin);
+        desktopAdminBtn.classList.toggle("sm:inline-flex", userIsAdmin);
+      }
+      if (mobileAdminBtn) {
+        mobileAdminBtn.classList.toggle("hidden", !userIsAdmin);
+      }
+      if (userIsAdmin) {
+        adminState.isAuthenticated = true;
+        try { localStorage.setItem("majestic_tcg_admin_auth", "1"); } catch (e) {}
+      }
       if (window.lucide) lucide.createIcons();
     }
 
@@ -5680,7 +5701,7 @@
         const verifyBtn = document.getElementById("btn-auth-open-verify");
         if (verifyBtn) verifyBtn.classList.toggle("hidden", Boolean(currentUser.verified));
         const goAdminBtn = document.getElementById("btn-auth-go-admin");
-        if (goAdminBtn) goAdminBtn.classList.toggle("hidden", currentUser.role !== "Admin");
+        if (goAdminBtn) goAdminBtn.classList.toggle("hidden", !isAdminUser(currentUser));
       } else {
         profView.classList.add("hidden");
         formsView.classList.remove("hidden");
@@ -5814,7 +5835,12 @@
 
       document.getElementById("btn-auth-logout").addEventListener("click", () => {
         currentUser = null;
-        try { localStorage.removeItem("majestic_tcg_current_user"); } catch (e) {}
+        adminState.isAuthenticated = false;
+        try {
+          localStorage.removeItem("majestic_tcg_current_user");
+          localStorage.removeItem("majestic_tcg_admin_auth");
+        } catch (e) {}
+        if (typeof closeAdminPanel === "function") closeAdminPanel();
         updateNavAuthUI();
         closeAuthModal();
         showToast("Sesión cerrada");
