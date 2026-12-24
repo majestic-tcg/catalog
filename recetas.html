@@ -78,15 +78,91 @@
     .card-tile-img {
       transition: transform 0.2s ease;
     }
-    /* Subtle rarity foil glow */
-    .rarity-rare { box-shadow: inset 0 0 0 1px rgba(148,163,184,0.65); }
-    .rarity-super-rare { box-shadow: 0 0 10px rgba(56,189,248,0.28); }
-    .rarity-ultra-rare { box-shadow: 0 0 12px rgba(212,175,55,0.38); }
-    .rarity-secret-rare { box-shadow: 0 0 14px rgba(167,139,250,0.45); }
-    .rarity-ultimate-rare { box-shadow: 0 0 14px rgba(251,146,60,0.45); }
-    .rarity-gold-rare { box-shadow: 0 0 14px rgba(234,179,8,0.55); }
-    .rarity-platinum-rare { box-shadow: 0 0 14px rgba(226,232,240,0.45); }
-    .rarity-quarter-century { box-shadow: 0 0 16px rgba(244,114,182,0.55); }
+    /* Authentic Yu-Gi-Oh! Foil Effects */
+    @keyframes foilSweep {
+      0% { background-position: -180% 0; }
+      100% { background-position: 180% 0; }
+    }
+    @keyframes foilRainbow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .foil-art-wrap {
+      position: relative;
+      overflow: hidden;
+    }
+    .foil-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .rarity-rare { box-shadow: inset 0 0 0 1px rgba(203,213,225,0.75); }
+    .rarity-rare .foil-overlay {
+      background: linear-gradient(125deg, transparent 35%, rgba(255,255,255,0.22) 50%, transparent 65%);
+      background-size: 260% 100%;
+      mix-blend-mode: screen;
+      animation: foilSweep 5s ease-in-out infinite;
+    }
+    .rarity-super-rare { box-shadow: 0 0 12px rgba(56,189,248,0.35), inset 0 0 0 1px rgba(125,211,252,0.55); }
+    .rarity-super-rare .foil-overlay {
+      background: linear-gradient(120deg, transparent 20%, rgba(125,211,252,0.35) 45%, rgba(255,255,255,0.4) 50%, rgba(56,189,248,0.25) 55%, transparent 80%);
+      background-size: 240% 100%;
+      mix-blend-mode: color-dodge;
+      animation: foilSweep 3.8s linear infinite;
+    }
+    .rarity-ultra-rare { box-shadow: 0 0 14px rgba(212,175,55,0.48), inset 0 0 0 1px rgba(243,208,107,0.7); }
+    .rarity-ultra-rare .foil-overlay {
+      background: linear-gradient(125deg, transparent 15%, rgba(243,208,107,0.38) 40%, rgba(255,255,255,0.48) 50%, rgba(212,175,55,0.35) 60%, transparent 85%);
+      background-size: 240% 100%;
+      mix-blend-mode: screen;
+      animation: foilSweep 3.2s linear infinite;
+    }
+    .rarity-secret-rare { box-shadow: 0 0 16px rgba(167,139,250,0.55), inset 0 0 0 1px rgba(196,181,253,0.75); }
+    .rarity-secret-rare .foil-overlay {
+      background:
+        repeating-linear-gradient(-45deg, rgba(255,255,255,0.12) 0px, rgba(255,255,255,0.12) 1px, transparent 1px, transparent 5px),
+        linear-gradient(125deg, rgba(244,114,182,0.25), rgba(167,139,250,0.28), rgba(56,189,248,0.28), rgba(250,204,21,0.22));
+      background-size: 200% 200%;
+      mix-blend-mode: screen;
+      animation: foilRainbow 4s ease infinite;
+    }
+    .rarity-ultimate-rare { box-shadow: 0 0 16px rgba(251,146,60,0.55), inset 0 0 0 1px rgba(253,186,116,0.75); }
+    .rarity-ultimate-rare .foil-overlay {
+      background:
+        repeating-linear-gradient(35deg, rgba(255,220,180,0.12) 0px, rgba(255,220,180,0.12) 1px, transparent 1px, transparent 4px),
+        linear-gradient(135deg, transparent 15%, rgba(251,146,60,0.38) 42%, rgba(253,224,71,0.35) 52%, rgba(168,85,247,0.25) 65%, transparent 88%);
+      background-size: 240% 240%;
+      mix-blend-mode: screen;
+      animation: foilSweep 3.5s ease-in-out infinite;
+    }
+    .rarity-gold-rare { box-shadow: 0 0 18px rgba(234,179,8,0.65), inset 0 0 0 2px rgba(250,204,21,0.9); }
+    .rarity-gold-rare .foil-overlay {
+      background: linear-gradient(115deg, rgba(234,179,8,0.15) 0%, rgba(254,240,138,0.55) 45%, rgba(255,255,255,0.6) 50%, rgba(217,119,6,0.45) 58%, rgba(234,179,8,0.15) 100%);
+      background-size: 240% 100%;
+      mix-blend-mode: screen;
+      animation: foilSweep 2.8s linear infinite;
+    }
+    .rarity-platinum-rare { box-shadow: 0 0 16px rgba(226,232,240,0.55), inset 0 0 0 1.5px rgba(241,245,249,0.85); }
+    .rarity-platinum-rare .foil-overlay {
+      background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 1px, transparent 1px, transparent 3px),
+        linear-gradient(125deg, transparent 20%, rgba(226,232,240,0.45) 48%, rgba(255,255,255,0.65) 52%, rgba(148,163,184,0.3) 62%, transparent 82%);
+      background-size: 240% 100%;
+      mix-blend-mode: screen;
+      animation: foilSweep 3s linear infinite;
+    }
+    .rarity-quarter-century { box-shadow: 0 0 20px rgba(244,114,182,0.6), inset 0 0 0 2px rgba(249,168,212,0.85); }
+    .rarity-quarter-century .foil-overlay {
+      background:
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.09) 0px, rgba(255,255,255,0.09) 1px, transparent 1px, transparent 6px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.09) 0px, rgba(255,255,255,0.09) 1px, transparent 1px, transparent 6px),
+        linear-gradient(125deg, rgba(244,114,182,0.35), rgba(250,204,21,0.35), rgba(52,211,153,0.3), rgba(56,189,248,0.35), rgba(167,139,250,0.35));
+      background-size: 260% 260%;
+      mix-blend-mode: screen;
+      animation: foilRainbow 3.2s linear infinite;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased">
@@ -156,8 +232,10 @@
 
         <div class="relative">
           <i data-lucide="search" class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="recipe-search-input" type="search" placeholder="Buscar receta, arquetipo o autor..."
-            class="w-full pl-8 pr-3 py-2 rounded-xl bg-obsidian-950 border border-obsidian-700 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-gold-500" />
+          <input id="recipe-search-input" type="text" autocomplete="off" placeholder="Buscar receta, arquetipo, autor o carta..."
+            class="w-full pl-8 pr-8 py-2 rounded-xl bg-obsidian-950 border border-obsidian-700 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-gold-500" />
+          <button id="btn-clear-search" type="button" aria-label="Limpiar búsqueda"
+            class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-md hover:bg-obsidian-800 text-gray-400 hover:text-white flex items-center justify-center text-xs">×</button>
         </div>
 
         <button id="btn-sidebar-publish" type="button"
@@ -398,7 +476,7 @@
   <!-- Publish / Edit Recipe Modal -->
   <div id="publish-recipe-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6">
     <div id="publish-recipe-backdrop" class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
-    <form id="publish-recipe-form" class="relative w-full max-w-md rounded-2xl bg-obsidian-900 border border-obsidian-700 shadow-2xl p-5 space-y-4">
+    <form id="publish-recipe-form" class="relative w-full max-w-lg max-h-[88dvh] overflow-y-auto rounded-2xl bg-obsidian-900 border border-obsidian-700 shadow-2xl p-5 space-y-4">
       <div class="flex items-center justify-between gap-2">
         <h3 id="pr-modal-title" class="text-base font-extrabold text-white">Publicar receta</h3>
         <button id="btn-close-pr-modal" type="button" class="p-1.5 rounded-lg bg-obsidian-800 border border-obsidian-600 text-gray-300 hover:text-white">
@@ -420,6 +498,13 @@
           <label for="pr-desc" class="block text-xs font-semibold text-gray-300 mb-1">Notas o descripción (opcional)</label>
           <textarea id="pr-desc" rows="3" placeholder="Combos clave, versión del formato, consejos..."
             class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-obsidian-700 text-xs text-white focus:outline-none focus:border-gold-500"></textarea>
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-xs font-semibold text-gray-300">Cartas clave de fondo (elige hasta 3)</label>
+            <span id="pr-keycards-count" class="text-[10px] font-bold text-gold-400">0/3</span>
+          </div>
+          <div id="pr-keycards-picker" class="grid grid-cols-5 sm:grid-cols-6 gap-1.5 max-h-40 overflow-y-auto p-2 rounded-xl bg-obsidian-950 border border-obsidian-800"></div>
         </div>
         <p id="pr-summary" class="text-[11px] text-gray-400 bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2"></p>
       </div>
@@ -474,7 +559,8 @@
       groupCopies: true,
       cupRate: 985,
       saldoCupValue: 1000,
-      menuTarget: null // { section, id }
+      menuTarget: null, // { section, id }
+      selectedKeyCards: [] // up to 3 card IDs for sidebar card background
     };
 
     function showToast(msg, type = "ok") {
@@ -793,16 +879,22 @@
       const q = recipeState.searchQuery.trim().toLowerCase();
       const filtered = recipeState.publishedRecipes.filter(r => {
         if (!q) return true;
+        const cardNames = Array.isArray(r.cardNames) ? r.cardNames.join(" ") : "";
         const hay = [
           r.name || "",
           r.archetype || "",
           r.author || "",
-          r.description || ""
+          r.description || "",
+          cardNames
         ].join(" ").toLowerCase();
         return hay.includes(q);
       });
 
-      if (countEl) countEl.textContent = String(recipeState.publishedRecipes.length);
+      if (countEl) {
+        countEl.textContent = q
+          ? `${filtered.length}/${recipeState.publishedRecipes.length}`
+          : String(recipeState.publishedRecipes.length);
+      }
 
       if (!filtered.length) {
         listEl.innerHTML = `<p class="text-[11px] text-gray-500 text-center py-6 px-2">${q ? "Sin resultados para tu búsqueda." : "Aún no hay recetas publicadas."}</p>`;
@@ -819,20 +911,30 @@
         const mainLen = Array.isArray(r.main) ? r.main.length : 0;
         const extraLen = Array.isArray(r.extra) ? r.extra.length : 0;
         const sideLen = Array.isArray(r.side) ? r.side.length : 0;
+        const bgImgs = (Array.isArray(r.keyCardImages) && r.keyCardImages.length)
+          ? r.keyCardImages.slice(0, 3)
+          : (Array.isArray(r.keyCards) ? r.keyCards.slice(0, 3).map(id => getCardImageUrl(recipeState.cardsMap.get(String(id)), true)).filter(Boolean) : []);
+        const collageHtml = bgImgs.length
+          ? `<div class="absolute inset-0 grid ${bgImgs.length === 1 ? 'grid-cols-1' : bgImgs.length === 2 ? 'grid-cols-2' : 'grid-cols-3'} opacity-35 pointer-events-none">
+              ${bgImgs.map(src => `<div class="h-full w-full overflow-hidden"><img src="${src}" alt="" loading="lazy" class="w-full h-full object-cover object-top scale-105" /></div>`).join("")}
+            </div>
+            <div class="absolute inset-0 bg-gradient-to-t from-obsidian-950/95 via-obsidian-950/70 to-obsidian-950/45 pointer-events-none"></div>`
+          : '';
         return `
-          <div class="p-3 rounded-xl border transition-colors ${active ? 'bg-obsidian-800 border-gold-500/70' : 'bg-obsidian-950/70 border-obsidian-800 hover:border-obsidian-600'} space-y-2">
-            <button type="button" data-load-recipe="${r.id}" class="w-full text-left space-y-1">
+          <div class="relative overflow-hidden p-3 rounded-xl border transition-colors ${active ? 'bg-obsidian-800 border-gold-500/80 shadow-lg shadow-gold-500/10' : 'bg-obsidian-950/80 border-obsidian-800 hover:border-obsidian-600'} space-y-2">
+            ${collageHtml}
+            <button type="button" data-load-recipe="${r.id}" class="relative z-10 w-full text-left space-y-1">
               <div class="flex items-start justify-between gap-2">
-                <p class="text-xs font-bold text-white leading-snug line-clamp-1">${r.name}</p>
-                ${r.archetype ? `<span class="shrink-0 px-1.5 py-0.5 rounded bg-gold-500/15 border border-gold-500/30 text-[9px] font-bold text-gold-400 uppercase">${r.archetype}</span>` : ''}
+                <p class="text-xs font-extrabold text-white drop-shadow leading-snug line-clamp-1">${r.name}</p>
+                ${r.archetype ? `<span class="shrink-0 px-1.5 py-0.5 rounded bg-obsidian-950/80 border border-gold-500/50 text-[9px] font-bold text-gold-400 uppercase">${r.archetype}</span>` : ''}
               </div>
-              <p class="text-[10px] text-gray-400">Por @${r.author || "admin"} · ${mainLen}/${extraLen}/${sideLen}</p>
-              ${r.description ? `<p class="text-[10px] text-gray-500 line-clamp-2">${r.description}</p>` : ''}
+              <p class="text-[10px] text-gray-200 font-medium drop-shadow">Por @${r.author || "admin"} · ${mainLen}/${extraLen}/${sideLen}</p>
+              ${r.description ? `<p class="text-[10px] text-gray-300/90 line-clamp-2 drop-shadow">${r.description}</p>` : ''}
             </button>
             ${(canEdit || canDelete || (isAuthor && hasPerm("publishRecipes"))) ? `
-              <div class="flex items-center justify-end gap-1.5 pt-1 border-t border-obsidian-800/80">
-                ${(canEdit || isAuthor) ? `<button type="button" data-edit-recipe="${r.id}" class="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 text-[10px] font-semibold text-gold-400">Editar</button>` : ''}
-                ${(canDelete || isAuthor) ? `<button type="button" data-del-recipe="${r.id}" class="px-2 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-[10px] font-semibold text-rose-300">Borrar</button>` : ''}
+              <div class="relative z-10 flex items-center justify-end gap-1.5 pt-1 border-t border-white/10">
+                ${(canEdit || isAuthor) ? `<button type="button" data-edit-recipe="${r.id}" class="px-2 py-0.5 rounded bg-obsidian-950/80 hover:bg-obsidian-800 text-[10px] font-semibold text-gold-400 border border-obsidian-700">Editar</button>` : ''}
+                ${(canDelete || isAuthor) ? `<button type="button" data-del-recipe="${r.id}" class="px-2 py-0.5 rounded bg-rose-950/80 hover:bg-rose-900/90 text-[10px] font-semibold text-rose-300 border border-rose-500/40">Borrar</button>` : ''}
               </div>
             ` : ''}
           </div>
@@ -862,11 +964,12 @@
               return `
                 <div class="card-tile group relative rounded-xl overflow-hidden bg-obsidian-950 border ${match ? 'border-emerald-500/70' : 'border-obsidian-700 hover:border-gold-500/70'} ${glowCls} transition-colors">
                   <button type="button" data-card-id="${id}" data-section="${sectionKey}" class="w-full text-left block focus:outline-none">
-                    <div class="aspect-[421/614] w-full overflow-hidden bg-obsidian-800 flex items-center justify-center">
+                    <div class="foil-art-wrap aspect-[421/614] w-full bg-obsidian-800 flex items-center justify-center">
                       ${imgUrl
                         ? `<img src="${imgUrl}" alt="${title.replace(/"/g, '&quot;')}" loading="lazy" class="card-tile-img w-full h-full object-cover" />`
                         : `<span class="text-[10px] text-gray-400 px-1 text-center break-all">${title}</span>`
                       }
+                      ${rarity && rarity !== "Common" ? `<div class="foil-overlay"></div>` : ''}
                     </div>
                   </button>
                   ${count > 1 ? `<span class="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-obsidian-950/90 border border-gold-500/60 text-gold-400 text-[10px] font-extrabold shadow pointer-events-none">×${count}</span>` : ''}
@@ -1066,8 +1169,9 @@
         titleEl.textContent = card.name;
         bodyEl.innerHTML = `
           <div class="grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-4 sm:gap-5">
-            <div class="w-40 sm:w-full mx-auto rounded-xl overflow-hidden bg-obsidian-950 border border-obsidian-700 ${getRarityGlowClass(rarity)}">
+            <div class="foil-art-wrap w-40 sm:w-full mx-auto rounded-xl bg-obsidian-950 border border-obsidian-700 ${getRarityGlowClass(rarity)}">
               ${imgUrl ? `<img src="${imgUrl}" alt="${card.name.replace(/"/g, '&quot;')}" class="w-full h-auto object-cover" />` : ''}
+              ${rarity && rarity !== "Common" ? `<div class="foil-overlay"></div>` : ''}
             </div>
             <div class="space-y-3 text-xs sm:text-sm">
               <div class="flex flex-wrap gap-1.5">
@@ -1127,14 +1231,44 @@
       document.getElementById("pr-archetype").value = editingRecipe ? (editingRecipe.archetype || "") : "";
       document.getElementById("pr-desc").value = editingRecipe ? (editingRecipe.description || "") : "";
 
-      const m = editingRecipe ? (editingRecipe.main || []).length : recipeState.main.length;
-      const ex = editingRecipe ? (editingRecipe.extra || []).length : recipeState.extra.length;
-      const sd = editingRecipe ? (editingRecipe.side || []).length : recipeState.side.length;
-      document.getElementById("pr-summary").textContent = `Main: ${m} · Extra: ${ex} · Side: ${sd} cartas`;
+      const sourceMain = editingRecipe ? (editingRecipe.main || []) : recipeState.main;
+      const sourceExtra = editingRecipe ? (editingRecipe.extra || []) : recipeState.extra;
+      const sourceSide = editingRecipe ? (editingRecipe.side || []) : recipeState.side;
+      document.getElementById("pr-summary").textContent = `Main: ${sourceMain.length} · Extra: ${sourceExtra.length} · Side: ${sourceSide.length} cartas`;
+
+      const uniqueIds = Array.from(new Set([...sourceMain, ...sourceExtra, ...sourceSide].map(String)));
+      recipeState.selectedKeyCards = editingRecipe && Array.isArray(editingRecipe.keyCards)
+        ? editingRecipe.keyCards.map(String).slice(0, 3)
+        : uniqueIds.slice(0, 3);
+      renderKeyCardsPicker(uniqueIds);
 
       modal.classList.remove("hidden");
       modal.classList.add("flex");
       if (window.lucide) lucide.createIcons();
+    }
+
+    function renderKeyCardsPicker(uniqueIds) {
+      const box = document.getElementById("pr-keycards-picker");
+      const cnt = document.getElementById("pr-keycards-count");
+      if (!box) return;
+      if (cnt) cnt.textContent = `${recipeState.selectedKeyCards.length}/3`;
+      if (!uniqueIds.length) {
+        box.innerHTML = `<p class="col-span-full text-[10px] text-gray-500 text-center py-4">Carga primero un deck para elegir sus 3 cartas clave.</p>`;
+        return;
+      }
+      box.innerHTML = uniqueIds.map(id => {
+        const card = recipeState.cardsMap.get(String(id));
+        const imgUrl = getCardImageUrl(card, true);
+        const selIdx = recipeState.selectedKeyCards.indexOf(String(id));
+        const isSel = selIdx >= 0;
+        return `
+          <button type="button" data-pick-keycard="${id}" title="${card ? card.name.replace(/"/g, '&quot;') : id}"
+            class="relative aspect-[421/614] rounded-lg overflow-hidden border-2 transition-all ${isSel ? 'border-gold-400 scale-[1.03] shadow-lg shadow-gold-500/30' : 'border-obsidian-800 opacity-75 hover:opacity-100 hover:border-obsidian-500'}">
+            ${imgUrl ? `<img src="${imgUrl}" alt="" class="w-full h-full object-cover" />` : `<span class="text-[8px] text-gray-400">${id}</span>`}
+            ${isSel ? `<span class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-gold-500 text-obsidian-950 text-[9px] font-extrabold flex items-center justify-center shadow">${selIdx + 1}</span>` : ''}
+          </button>
+        `;
+      }).join("");
     }
 
     function closePublishModal() {
@@ -1209,10 +1343,45 @@
         document.getElementById("mobile-menu").classList.toggle("hidden");
       });
 
-      // Sidebar search
-      document.getElementById("recipe-search-input").addEventListener("input", e => {
-        recipeState.searchQuery = e.target.value;
+      // Sidebar real-time search (updates on every keystroke)
+      const searchInp = document.getElementById("recipe-search-input");
+      const clearSearchBtn = document.getElementById("btn-clear-search");
+      const runLiveSearch = val => {
+        recipeState.searchQuery = val;
+        if (clearSearchBtn) clearSearchBtn.classList.toggle("hidden", !val.length);
         renderPublishedRecipesList();
+      };
+      searchInp.addEventListener("input", e => runLiveSearch(e.target.value));
+      searchInp.addEventListener("keyup", e => runLiveSearch(e.target.value));
+      if (clearSearchBtn) {
+        clearSearchBtn.addEventListener("click", () => {
+          searchInp.value = "";
+          runLiveSearch("");
+          searchInp.focus();
+        });
+      }
+
+      // Key cards picker click handler (max 3)
+      document.getElementById("pr-keycards-picker").addEventListener("click", e => {
+        const btn = e.target.closest("[data-pick-keycard]");
+        if (!btn) return;
+        const cid = String(btn.dataset.pickKeycard);
+        const idx = recipeState.selectedKeyCards.indexOf(cid);
+        if (idx >= 0) {
+          recipeState.selectedKeyCards.splice(idx, 1);
+        } else {
+          if (recipeState.selectedKeyCards.length >= 3) {
+            recipeState.selectedKeyCards.shift();
+          }
+          recipeState.selectedKeyCards.push(cid);
+        }
+        const editingRec = recipeState.editingRecipeId
+          ? recipeState.publishedRecipes.find(r => r.id === recipeState.editingRecipeId)
+          : null;
+        const srcIds = editingRec
+          ? [...(editingRec.main || []), ...(editingRec.extra || []), ...(editingRec.side || [])]
+          : [...recipeState.main, ...recipeState.extra, ...recipeState.side];
+        renderKeyCardsPicker(Array.from(new Set(srcIds.map(String))));
       });
 
       // Sidebar recipe actions
@@ -1265,18 +1434,31 @@
         const description = document.getElementById("pr-desc").value.trim();
         if (!name) return;
 
+        const chosenKeys = recipeState.selectedKeyCards.slice(0, 3);
+        const keyCardImages = chosenKeys
+          .map(id => getCardImageUrl(recipeState.cardsMap.get(String(id)), true))
+          .filter(Boolean);
+
         if (recipeState.editingRecipeId) {
           const idx = recipeState.publishedRecipes.findIndex(r => r.id === recipeState.editingRecipeId);
           if (idx >= 0) {
+            const oldRec = recipeState.publishedRecipes[idx];
+            const allCardIds = Array.from(new Set([...(oldRec.main || []), ...(oldRec.extra || []), ...(oldRec.side || [])].map(String)));
+            const cardNames = allCardIds.map(id => (recipeState.cardsMap.get(id) || {}).name || "").filter(Boolean);
             recipeState.publishedRecipes[idx] = {
-              ...recipeState.publishedRecipes[idx],
+              ...oldRec,
               name,
               archetype,
               description,
+              keyCards: chosenKeys,
+              keyCardImages: keyCardImages.length ? keyCardImages : (oldRec.keyCardImages || []),
+              cardNames: cardNames.length ? cardNames : (oldRec.cardNames || []),
               updatedAt: new Date().toISOString()
             };
           }
         } else {
+          const allCardIds = Array.from(new Set([...recipeState.main, ...recipeState.extra, ...recipeState.side].map(String)));
+          const cardNames = allCardIds.map(id => (recipeState.cardsMap.get(id) || {}).name || "").filter(Boolean);
           const newRec = {
             id: "rec-" + Date.now(),
             name,
@@ -1287,6 +1469,9 @@
             extra: [...recipeState.extra],
             side: [...recipeState.side],
             rarities: { ...recipeState.rarities },
+            keyCards: chosenKeys,
+            keyCardImages,
+            cardNames,
             createdAt: new Date().toISOString()
           };
           recipeState.publishedRecipes.unshift(newRec);
