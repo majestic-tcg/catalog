@@ -256,6 +256,7 @@
         <a href="#catalogo" class="hover:text-gold-400 transition-colors">Catálogo</a>
         <a href="#categorias" class="hover:text-gold-400 transition-colors">Categorías</a>
         <a href="publicaciones.html" class="hover:text-gold-400 transition-colors">Publicaciones</a>
+        <a href="recetas.html" class="hover:text-gold-400 transition-colors">Recetas</a>
         <a href="#faq" class="hover:text-gold-400 transition-colors">FAQ</a>
       </nav>
 
@@ -299,6 +300,7 @@
       <a href="#catalogo" class="mobile-nav-link block py-2 px-3 rounded-lg hover:bg-obsidian-800 text-gray-200">Catálogo completo</a>
       <a href="#categorias" class="mobile-nav-link block py-2 px-3 rounded-lg hover:bg-obsidian-800 text-gray-200">Categorías</a>
       <a href="publicaciones.html" class="mobile-nav-link block py-2 px-3 rounded-lg hover:bg-obsidian-800 text-gray-200">Publicaciones</a>
+      <a href="recetas.html" class="mobile-nav-link block py-2 px-3 rounded-lg hover:bg-obsidian-800 text-gray-200">Visor de Recetas (.ydk)</a>
       <a href="#faq" class="mobile-nav-link block py-2 px-3 rounded-lg hover:bg-obsidian-800 text-gray-200">Envíos y FAQ</a>
       <button id="btn-mobile-auth" type="button" class="w-full text-left py-2 px-3 rounded-lg hover:bg-obsidian-800 text-gray-200 font-semibold">Mi Cuenta / Iniciar sesión</button>
       <button id="btn-mobile-admin" type="button" class="hidden w-full text-left py-2 px-3 rounded-lg hover:bg-obsidian-800 text-gold-400 font-semibold">Panel Admin</button>
@@ -592,11 +594,18 @@
               <h2 class="text-2xl font-bold text-white">Publicaciones y Torneos</h2>
               <p class="text-sm text-gray-400 mt-0.5">Novedades, eventos locales y anuncios de la comunidad.</p>
             </div>
-            <a href="publicaciones.html"
-              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs font-bold text-gold-400 transition-colors">
-              <span>Ver página de Publicaciones</span>
-              <i data-lucide="arrow-right" class="w-4 h-4"></i>
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+              <a href="recetas.html"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 text-xs font-bold transition-colors">
+                <i data-lucide="layers" class="w-4 h-4"></i>
+                <span>Visor de Recetas (.ydk)</span>
+              </a>
+              <a href="publicaciones.html"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs font-bold text-gold-400 transition-colors">
+                <span>Ver Publicaciones</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </a>
+            </div>
           </div>
           <div id="public-posts-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- Rendered by JS -->

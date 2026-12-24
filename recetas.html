@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visor de Recetas (.ydk) — MAJESTIC TCG</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    if (window.tailwind) tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            obsidian: { 950: '#07080d', 900: '#0d0f17', 800: '#141724', 700: '#1d2133', 600: '#2a3047' },
+            gold: { 400: '#f3d06b', 500: '#d4af37', 600: '#b38f22' },
+            arcane: { 400: '#a78bfa', 500: '#8b5cf6', 600: '#7c3aed' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-body: #07080d;
+      --bg-surface: #0d0f17;
+      --bg-card: #141724;
+      --bg-elevated: #1d2133;
+      --border-color: #1d2133;
+      --text-primary: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent-primary: #d4af37;
+      --accent-secondary: #8b5cf6;
+      --accent-text: #07080d;
+    }
+    body {
+      background-color: var(--bg-body) !important;
+      color: var(--text-primary) !important;
+      font-family: 'Inter', system-ui, sans-serif;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    .bg-obsidian-950, .bg-obsidian-950\/80 { background-color: var(--bg-body) !important; }
+    .bg-obsidian-900, .bg-obsidian-900\/90, .bg-obsidian-900\/50 { background-color: var(--bg-surface) !important; }
+    .bg-obsidian-800, .bg-obsidian-800\/80, .bg-obsidian-800\/70 { background-color: var(--bg-card) !important; }
+    .bg-obsidian-700 { background-color: var(--bg-elevated) !important; }
+    .border-obsidian-800, .border-obsidian-700, .border-obsidian-700\/80, .border-obsidian-600 { border-color: var(--border-color) !important; }
+    .text-white, .text-gray-100, .text-gray-200 { color: var(--text-primary) !important; }
+    .text-gray-300, .text-gray-400, .text-gray-500 { color: var(--text-muted) !important; }
+    .text-gold-400, .text-gold-300 { color: var(--accent-primary) !important; }
+    .bg-gold-500 { background-color: var(--accent-primary) !important; color: var(--accent-text) !important; }
+    .border-gold-500\/30, .border-gold-500\/40, .focus\:border-gold-500:focus { border-color: var(--accent-primary) !important; }
+    body.theme-aero {
+      background: linear-gradient(160deg, #b6e6ff 0%, #e4f7ff 45%, #d2f8e5 100%) fixed !important;
+    }
+    body.theme-aero .glass-nav {
+      background: linear-gradient(180deg, rgba(255,255,255,0.86) 0%, rgba(220,245,255,0.75) 100%) !important;
+      border-bottom: 1px solid rgba(255,255,255,0.9) !important;
+    }
+    body.theme-aero .bg-obsidian-900, body.theme-aero .bg-obsidian-800, body.theme-aero .bg-obsidian-800\/80 {
+      background: linear-gradient(180deg, rgba(255,255,255,0.88) 0%, rgba(235,249,255,0.78) 100%) !important;
+      backdrop-filter: blur(14px);
+    }
+    .glass-nav {
+      background: var(--bg-surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .drop-active {
+      border-color: var(--accent-primary) !important;
+      background-color: rgba(212, 175, 55, 0.08) !important;
+    }
+    .card-tile:hover .card-tile-img {
+      transform: scale(1.03);
+    }
+    .card-tile-img {
+      transition: transform 0.2s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Top Announcement Bar -->
+  <div class="bg-gradient-to-r from-obsidian-900 via-obsidian-800 to-obsidian-900 border-b border-obsidian-700/70 text-xs text-gray-300 py-2 px-4 text-center">
+    <span class="inline-flex items-center gap-1.5 flex-wrap justify-center">
+      <span class="inline-block w-2 h-2 rounded-full bg-gold-500 animate-pulse"></span>
+      <span>Envío gratis desde <strong class="text-gold-400">$10 USD</strong> · Tasa <a href="https://eltoque.com/tasas-de-cambio-cuba/dolar" target="_blank" rel="noopener" class="underline hover:text-gold-400">elTOQUE</a>: <strong id="top-cup-rate" class="text-gold-400">1 USD = 985 CUP · 360 Saldo = 1000 CUP</strong></span>
+    </span>
+  </div>
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-40 glass-nav border-b border-obsidian-700/80">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <a href="index.html#inicio" class="flex items-center gap-2 sm:gap-3 min-w-0 group">
+        <img src="logo.jpg" alt="MAJESTIC Logo" width="44" height="44"
+          class="w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-xl object-contain bg-black/80 p-0.5 border border-gold-500/40 shadow-lg shadow-gold-500/20" />
+        <div class="leading-tight min-w-0">
+          <span class="block text-base sm:text-lg font-extrabold tracking-wider text-white truncate">MAJESTIC</span>
+          <span class="block text-[9px] sm:text-[10px] font-semibold tracking-[0.1em] sm:tracking-[0.18em] text-gold-400 uppercase truncate">Visor de Recetas TCG</span>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-gray-300">
+        <a href="index.html#catalogo" class="hover:text-gold-400 transition-colors">Catálogo</a>
+        <a href="index.html#categorias" class="hover:text-gold-400 transition-colors">Categorías</a>
+        <a href="publicaciones.html" class="hover:text-gold-400 transition-colors">Publicaciones</a>
+        <a href="recetas.html" class="text-gold-400 font-semibold">Visor de Recetas</a>
+        <a href="index.html#faq" class="hover:text-gold-400 transition-colors">FAQ</a>
+      </nav>
+
+      <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        <a href="index.html"
+          class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs sm:text-sm transition-colors shadow-lg shadow-gold-500/15">
+          <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+          <span>Ir a la Tienda</span>
+        </a>
+        <button id="btn-mobile-menu" type="button" aria-label="Abrir menú"
+          class="md:hidden p-2 sm:p-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600/80 text-gray-200">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="hidden md:hidden border-t border-obsidian-700/80 bg-obsidian-900 px-4 py-3 space-y-2 text-sm">
+      <a href="index.html#catalogo" class="block py-2 px-3 rounded-lg hover:bg-obsidian-800 text-gray-200">Catálogo de Tienda</a>
+      <a href="index.html#categorias" class="block py-2 px-3 rounded-lg hover:bg-obsidian-800 text-gray-200">Categorías</a>
+      <a href="publicaciones.html" class="block py-2 px-3 rounded-lg hover:bg-obsidian-800 text-gray-200">Publicaciones y Torneos</a>
+      <a href="recetas.html" class="block py-2 px-3 rounded-lg bg-obsidian-800 text-gold-400 font-semibold">Visor de Recetas (.ydk)</a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+    <!-- Hero / Header -->
+    <section class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-obsidian-800 pb-6">
+      <div class="space-y-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-obsidian-800 border border-gold-500/30 text-gold-400 text-xs font-bold uppercase tracking-wider">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span>Yu-Gi-Oh! Deck Viewer</span>
+        </span>
+        <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">Visor de Recetas</h1>
+        <p class="text-sm text-gray-400 max-w-2xl">
+          Sube tu archivo <code class="text-gold-400">.ydk</code> o pega la lista del deck para ver todas las cartas del <strong>Main</strong>, <strong>Extra</strong> y <strong>Side Deck</strong>, su precio de referencia y cuáles están disponibles en nuestra tienda.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button id="btn-toggle-paste" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-gray-200 text-xs font-semibold transition-colors">
+          <i data-lucide="clipboard-paste" class="w-4 h-4 text-gold-400"></i>
+          <span>Pegar texto .ydk</span>
+        </button>
+        <button id="btn-download-ydk" type="button" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-gray-200 text-xs font-semibold transition-colors">
+          <i data-lucide="download" class="w-4 h-4 text-emerald-400"></i>
+          <span>Descargar .ydk</span>
+        </button>
+        <button id="btn-clear-deck" type="button" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-semibold transition-colors">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span>Limpiar</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Upload Dropzone -->
+    <section class="space-y-4">
+      <div id="ydk-dropzone"
+        class="relative rounded-2xl border-2 border-dashed border-obsidian-600 bg-obsidian-900/70 hover:border-gold-500/60 transition-colors p-6 sm:p-10 text-center space-y-4 cursor-pointer">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gold-500/15 border border-gold-500/30 flex items-center justify-center text-gold-400">
+          <i data-lucide="upload-cloud" class="w-7 h-7"></i>
+        </div>
+        <div class="space-y-1">
+          <p class="text-base sm:text-lg font-bold text-white">Sube tu archivo .ydk aquí</p>
+          <p class="text-xs sm:text-sm text-gray-400">Compatible con EDOPro, YGOPro, DuelingBook, Omega y Master Duel (exportados a .ydk)</p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <label class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-sm cursor-pointer transition-colors shadow-lg shadow-gold-500/15">
+            <i data-lucide="folder-open" class="w-4 h-4"></i>
+            <span>Seleccionar archivo .ydk</span>
+            <input id="ydk-file-input" type="file" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Optional Paste Box -->
+      <div id="ydk-paste-panel" class="hidden rounded-2xl bg-obsidian-900 border border-obsidian-700 p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <label for="ydk-paste-textarea" class="text-xs sm:text-sm font-bold text-white">Pega el contenido de tu archivo .ydk</label>
+          <button id="btn-close-paste" type="button" class="text-xs text-gray-400 hover:text-white">Cerrar</button>
+        </div>
+        <textarea id="ydk-paste-textarea" rows="7"
+          placeholder="#main&#10;89631139&#10;46986414&#10;#extra&#10;!side"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-obsidian-700 text-xs font-mono text-gray-200 focus:outline-none focus:border-gold-500"></textarea>
+        <div class="flex flex-wrap justify-end gap-2">
+          <button id="btn-load-paste" type="button"
+            class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs transition-colors">
+            Cargar receta
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading / Error Banner -->
+      <div id="ydk-status-bar" class="hidden rounded-2xl border p-4 text-xs sm:text-sm flex items-center gap-3"></div>
+    </section>
+
+    <!-- Deck Summary & Toolbar (shown after deck loaded) -->
+    <section id="deck-results" class="hidden space-y-6">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="p-4 rounded-2xl bg-obsidian-900 border border-obsidian-700">
+          <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Deck</p>
+          <p id="stat-deck-name" class="text-sm sm:text-base font-extrabold text-white truncate mt-1">—</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-obsidian-900 border border-obsidian-700">
+          <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Main Deck</p>
+          <p id="stat-main-count" class="text-xl sm:text-2xl font-extrabold text-gold-400 mt-0.5">0</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-obsidian-900 border border-obsidian-700">
+          <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Extra / Side</p>
+          <p id="stat-extra-side-count" class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">0 / 0</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-obsidian-900 border border-obsidian-700">
+          <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">En la Tienda</p>
+          <p id="stat-in-store" class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-0.5">0</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-obsidian-900 border border-obsidian-700 col-span-2 lg:col-span-1">
+          <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Ref. TCGPlayer</p>
+          <p id="stat-est-price" class="text-lg sm:text-xl font-extrabold text-white mt-0.5">$0.00</p>
+          <p id="stat-est-cup" class="text-[11px] text-gray-400 truncate">0 CUP</p>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-obsidian-900 border border-obsidian-700">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" data-view-mode="grid" class="view-mode-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-gold-500 text-obsidian-950 transition-colors">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+            <span>Cuadrícula</span>
+          </button>
+          <button type="button" data-view-mode="list" class="view-mode-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-obsidian-800 text-gray-300 hover:text-white transition-colors">
+            <i data-lucide="list" class="w-3.5 h-3.5"></i>
+            <span>Lista detallada</span>
+          </button>
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-700 text-xs text-gray-200 cursor-pointer">
+            <input id="chk-group-copies" type="checkbox" checked class="accent-[#d4af37]" />
+            <span>Agrupar copias (×3)</span>
+          </label>
+        </div>
+
+        <button id="btn-whatsapp-deck" type="button"
+          class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 font-bold text-xs transition-colors">
+          <i data-lucide="message-circle" class="w-4 h-4"></i>
+          <span>Cotizar deck por WhatsApp</span>
+        </button>
+      </div>
+
+      <!-- Main Deck Section -->
+      <section class="rounded-2xl bg-obsidian-900 border border-obsidian-700 overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-obsidian-700 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-gold-500"></span>
+            <h2 class="text-sm sm:text-base font-bold text-white">Main Deck</h2>
+          </div>
+          <span id="badge-main-total" class="px-2.5 py-0.5 rounded-full bg-obsidian-800 border border-obsidian-600 text-xs font-bold text-gold-400">0 cartas</span>
+        </div>
+        <div id="container-main-deck" class="p-3 sm:p-5"></div>
+      </section>
+
+      <!-- Extra Deck Section -->
+      <section class="rounded-2xl bg-obsidian-900 border border-obsidian-700 overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-obsidian-700 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-arcane-500"></span>
+            <h2 class="text-sm sm:text-base font-bold text-white">Extra Deck</h2>
+          </div>
+          <span id="badge-extra-total" class="px-2.5 py-0.5 rounded-full bg-obsidian-800 border border-obsidian-600 text-xs font-bold text-arcane-400">0 cartas</span>
+        </div>
+        <div id="container-extra-deck" class="p-3 sm:p-5"></div>
+      </section>
+
+      <!-- Side Deck Section -->
+      <section class="rounded-2xl bg-obsidian-900 border border-obsidian-700 overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-obsidian-700 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+            <h2 class="text-sm sm:text-base font-bold text-white">Side Deck</h2>
+          </div>
+          <span id="badge-side-total" class="px-2.5 py-0.5 rounded-full bg-obsidian-800 border border-obsidian-600 text-xs font-bold text-sky-400">0 cartas</span>
+        </div>
+        <div id="container-side-deck" class="p-3 sm:p-5"></div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Card Detail Modal -->
+  <div id="card-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6">
+    <div id="card-modal-backdrop" class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+    <div class="relative w-full max-w-2xl max-h-[85dvh] flex flex-col rounded-2xl bg-obsidian-900 border border-obsidian-700 shadow-2xl overflow-hidden">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-obsidian-700 flex items-center justify-between gap-3 shrink-0">
+        <h3 id="cm-title" class="text-sm sm:text-base font-extrabold text-white truncate">Carta</h3>
+        <button id="btn-close-card-modal" type="button" aria-label="Cerrar"
+          class="p-1.5 rounded-lg bg-obsidian-800 border border-obsidian-600 text-gray-300 hover:text-white shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="cm-body" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5"></div>
+      <div id="cm-footer" class="px-4 sm:px-5 py-3 border-t border-obsidian-700 bg-obsidian-900 flex flex-wrap items-center justify-between gap-2 shrink-0"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2.5 rounded-xl bg-obsidian-800 border border-gold-500/40 text-white text-xs font-semibold shadow-2xl"></div>
+
+  <footer class="border-t border-obsidian-800 bg-obsidian-900/50 py-6 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-400">
+      <p>© <span id="footer-year">2026</span> <strong class="text-white">MAJESTIC TCG</strong> · Visor de Recetas Yu-Gi-Oh!</p>
+      <div class="flex items-center gap-4">
+        <a href="index.html" class="hover:text-gold-400 transition-colors">Tienda</a>
+        <a href="publicaciones.html" class="hover:text-gold-400 transition-colors">Publicaciones</a>
+        <a href="recetas.html" class="text-gold-400 font-semibold">Visor de Recetas</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const DEFAULT_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbyCO7qZCdbeV_JtOn-yCc9FJ2Yj9oysmgpoW9PHdxgDk5y3pPmvNp_gJI5E-5_hWBDo/exec";
+    const WHATSAPP_NUMBER = "5351027266";
+
+    const recipeState = {
+      deckName: "Mi Deck",
+      rawYdk: "",
+      main: [],  // array of numeric card ID strings (preserving duplicates)
+      extra: [],
+      side: [],
+      cardsMap: new Map(), // id -> YGOPRODeck card object
+      storeProducts: [],   // loaded from Sheets or productos.json
+      viewMode: "grid",    // "grid" | "list"
+      groupCopies: true,
+      cupRate: 985,
+      saldoCupValue: 1000
+    };
+
+    function showToast(msg, type = "ok") {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.className = "fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl text-xs font-semibold shadow-2xl border " +
+        (type === "error"
+          ? "bg-rose-950/95 border-rose-500/50 text-rose-200"
+          : "bg-obsidian-800 border-gold-500/40 text-white");
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    function setStatus(msg, kind = "info") {
+      const bar = document.getElementById("ydk-status-bar");
+      if (!bar) return;
+      if (!msg) {
+        bar.classList.add("hidden");
+        return;
+      }
+      const cls = kind === "error"
+        ? "bg-rose-500/10 border-rose-500/30 text-rose-300"
+        : kind === "ok"
+          ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+          : "bg-obsidian-800 border-gold-500/30 text-gold-300";
+      const icon = kind === "error" ? "alert-circle" : kind === "ok" ? "check-circle-2" : "loader-2";
+      const spin = kind === "loading" ? "animate-spin" : "";
+      bar.className = `rounded-2xl border p-4 text-xs sm:text-sm flex items-center gap-3 ${cls}`;
+      bar.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0 ${spin}"></i><span>${msg}</span>`;
+      bar.classList.remove("hidden");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function applyThemeFromData(data) {
+      if (!data) return;
+      if (Number(data.cupRate) > 0) recipeState.cupRate = Number(data.cupRate);
+      if (Number(data.saldoCupValue) > 0) recipeState.saldoCupValue = Number(data.saldoCupValue);
+      const rateEl = document.getElementById("top-cup-rate");
+      if (rateEl) {
+        rateEl.textContent = `1 USD = ${recipeState.cupRate} CUP · 360 Saldo = ${recipeState.saldoCupValue} CUP`;
+      }
+      if (Array.isArray(data.themes) && data.themes.length) {
+        const theme = data.themes.find(t => t.id === data.activeThemeId) || data.themes[0];
+        if (theme && theme.vars) {
+          Object.entries(theme.vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+          document.body.classList.toggle("theme-aero", theme.id === "frutiger-aero");
+        }
+      }
+    }
+
+    async function loadStoreContext() {
+      try {
+        const sep = DEFAULT_SHEETS_API_URL.includes("?") ? "&" : "?";
+        const res = await fetch(`${DEFAULT_SHEETS_API_URL}${sep}target=all&t=${Date.now()}`, { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ok !== false) {
+            if (Array.isArray(data.products)) recipeState.storeProducts = data.products;
+            applyThemeFromData(data);
+            return;
+          }
+        }
+      } catch (e) {}
+      try {
+        const [rProd, rCfg] = await Promise.all([
+          fetch("productos.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null),
+          fetch("config.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null)
+        ]);
+        if (rProd && Array.isArray(rProd.products)) recipeState.storeProducts = rProd.products;
+        if (rCfg) applyThemeFromData(rCfg);
+      } catch (e) {}
+    }
+
+    function parseYdk(text) {
+      const main = [], extra = [], side = [];
+      let section = "main";
+      const lines = String(text || "").split(/\r?\n/);
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line) continue;
+        const lower = line.toLowerCase();
+        if (lower.startsWith("#main")) { section = "main"; continue; }
+        if (lower.startsWith("#extra")) { section = "extra"; continue; }
+        if (lower.startsWith("!side")) { section = "side"; continue; }
+        if (line.startsWith("#") || line.startsWith("!")) continue;
+        const digits = line.replace(/\D/g, "");
+        if (!digits) continue;
+        if (section === "main") main.push(digits);
+        else if (section === "extra") extra.push(digits);
+        else side.push(digits);
+      }
+      return { main, extra, side };
+    }
+
+    async function fetchCardsByIds(ids) {
+      const unique = Array.from(new Set(ids)).filter(id => !recipeState.cardsMap.has(id));
+      if (!unique.length) return;
+      const chunkSize = 50;
+      for (let i = 0; i < unique.length; i += chunkSize) {
+        const chunk = unique.slice(i, i + chunkSize);
+        const url = `https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${chunk.join(",")}`;
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const json = await res.json();
+          if (json && Array.isArray(json.data)) {
+            json.data.forEach(card => {
+              const cid = String(card.id);
+              recipeState.cardsMap.set(cid, card);
+              if (Array.isArray(card.card_images)) {
+                card.card_images.forEach(imgObj => {
+                  if (imgObj && imgObj.id != null) {
+                    recipeState.cardsMap.set(String(imgObj.id), card);
+                  }
+                });
+              }
+            });
+          }
+        } catch (err) {
+          console.warn("Error fetching batch:", err);
+        }
+      }
+    }
+
+    function getCardImageUrl(card, small = true) {
+      if (!card || !Array.isArray(card.card_images) || !card.card_images.length) return "";
+      const img = card.card_images[0];
+      return small ? (img.image_url_small || img.image_url || "") : (img.image_url || img.image_url_small || "");
+    }
+
+    function getCardRefPrice(card) {
+      if (!card || !Array.isArray(card.card_prices) || !card.card_prices.length) return 0;
+      const p = Number(card.card_prices[0].tcgplayer_price || 0);
+      return Number.isFinite(p) ? p : 0;
+    }
+
+    function findStoreMatch(cardId, cardObj) {
+      if (!recipeState.storeProducts.length) return null;
+      const nameLower = cardObj && cardObj.name ? cardObj.name.trim().toLowerCase() : "";
+      return recipeState.storeProducts.find(p => {
+        if (!p || Number(p.stock || 0) <= 0) return false;
+        const metaId = p.cardMeta && (p.cardMeta.passcode || p.cardMeta.cardId || p.cardMeta.id);
+        if (metaId && String(metaId) === String(cardId)) return true;
+        if (nameLower && String(p.name || "").trim().toLowerCase() === nameLower) return true;
+        return false;
+      }) || null;
+    }
+
+    function buildEntries(ids) {
+      if (!recipeState.groupCopies) {
+        return ids.map(id => ({ id, count: 1 }));
+      }
+      const counts = new Map();
+      const order = [];
+      ids.forEach(id => {
+        if (!counts.has(id)) {
+          counts.set(id, 0);
+          order.push(id);
+        }
+        counts.set(id, counts.get(id) + 1);
+      });
+      return order.map(id => ({ id, count: counts.get(id) }));
+    }
+
+    function getCardKindBadge(card) {
+      if (!card || !card.type) return { label: "Carta", cls: "bg-obsidian-700 text-gray-300" };
+      const t = card.type.toLowerCase();
+      if (t.includes("spell")) return { label: "Mágica", cls: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" };
+      if (t.includes("trap")) return { label: "Trampa", cls: "bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30" };
+      if (t.includes("link")) return { label: "Link", cls: "bg-sky-500/20 text-sky-300 border border-sky-500/30" };
+      if (t.includes("xyz")) return { label: "Xyz", cls: "bg-obsidian-950 text-gray-200 border border-gray-500/40" };
+      if (t.includes("synchro")) return { label: "Synchro", cls: "bg-slate-200/20 text-slate-100 border border-slate-300/40" };
+      if (t.includes("fusion")) return { label: "Fusión", cls: "bg-violet-500/20 text-violet-300 border border-violet-500/30" };
+      if (t.includes("ritual")) return { label: "Ritual", cls: "bg-blue-500/20 text-blue-300 border border-blue-500/30" };
+      return { label: "Monstruo", cls: "bg-amber-500/20 text-amber-300 border border-amber-500/30" };
+    }
+
+    function renderSection(containerId, ids) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      if (!ids.length) {
+        box.innerHTML = `<p class="text-xs text-gray-500 text-center py-6">Sin cartas en esta sección.</p>`;
+        return;
+      }
+      const entries = buildEntries(ids);
+
+      if (recipeState.viewMode === "grid") {
+        box.innerHTML = `
+          <div class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-2 sm:gap-2.5">
+            ${entries.map(({ id, count }) => {
+              const card = recipeState.cardsMap.get(id);
+              const imgUrl = getCardImageUrl(card, true);
+              const title = card ? card.name : `ID ${id}`;
+              const match = findStoreMatch(id, card);
+              return `
+                <button type="button" data-card-id="${id}"
+                  class="card-tile group relative rounded-xl overflow-hidden bg-obsidian-950 border ${match ? 'border-emerald-500/70' : 'border-obsidian-700 hover:border-gold-500/70'} text-left transition-colors focus:outline-none">
+                  <div class="aspect-[421/614] w-full overflow-hidden bg-obsidian-800 flex items-center justify-center">
+                    ${imgUrl
+                      ? `<img src="${imgUrl}" alt="${title.replace(/"/g, '&quot;')}" loading="lazy" class="card-tile-img w-full h-full object-cover" />`
+                      : `<span class="text-[10px] text-gray-400 px-1 text-center break-all">${title}</span>`
+                    }
+                  </div>
+                  ${count > 1 ? `<span class="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-obsidian-950/90 border border-gold-500/60 text-gold-400 text-[10px] font-extrabold shadow">×${count}</span>` : ''}
+                  ${match ? `<span title="Disponible en Majestic TCG" class="absolute top-1 right-1 px-1.5 py-0.5 rounded-md bg-emerald-500 text-obsidian-950 text-[9px] font-extrabold shadow">STOCK</span>` : ''}
+                  <div class="px-1.5 py-1 bg-obsidian-950/90">
+                    <p class="text-[10px] font-semibold text-gray-200 truncate">${title}</p>
+                  </div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="divide-y divide-obsidian-800">
+            ${entries.map(({ id, count }) => {
+              const card = recipeState.cardsMap.get(id);
+              const imgUrl = getCardImageUrl(card, true);
+              const title = card ? card.name : `Carta ID ${id}`;
+              const kind = getCardKindBadge(card);
+              const price = getCardRefPrice(card);
+              const match = findStoreMatch(id, card);
+              const stats = card && card.atk != null
+                ? `ATK ${card.atk}${card.def != null ? ` / DEF ${card.def}` : (card.linkval != null ? ` / LINK-${card.linkval}` : '')}`
+                : (card ? (card.race || "") : "");
+              return `
+                <button type="button" data-card-id="${id}"
+                  class="w-full py-2.5 px-2 flex items-center gap-3 hover:bg-obsidian-800/60 transition-colors text-left rounded-lg">
+                  <div class="w-10 h-14 shrink-0 rounded-md overflow-hidden bg-obsidian-800 border border-obsidian-700 flex items-center justify-center">
+                    ${imgUrl ? `<img src="${imgUrl}" alt="" loading="lazy" class="w-full h-full object-cover" />` : `<span class="text-[9px] text-gray-500">ID</span>`}
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="px-1.5 py-0.5 rounded bg-obsidian-800 border border-gold-500/40 text-gold-400 text-[10px] font-extrabold">×${count}</span>
+                      <span class="text-xs sm:text-sm font-bold text-white truncate">${title}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${kind.cls}">${kind.label}</span>
+                      ${match ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold">En tienda ($${Number(match.price || 0).toFixed(2)})</span>` : ''}
+                    </div>
+                    <p class="text-[11px] text-gray-400 truncate mt-0.5">${stats}</p>
+                  </div>
+                  <div class="shrink-0 text-right">
+                    <p class="text-xs font-bold text-gold-400">${price > 0 ? `$${(price * count).toFixed(2)}` : '—'}</p>
+                    ${count > 1 && price > 0 ? `<p class="text-[10px] text-gray-500">$${price.toFixed(2)} c/u</p>` : ''}
+                  </div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+    }
+
+    function renderDeck() {
+      const resultsEl = document.getElementById("deck-results");
+      if (resultsEl) resultsEl.classList.remove("hidden");
+
+      const allIds = [...recipeState.main, ...recipeState.extra, ...recipeState.side];
+      let totalUsd = 0;
+      let inStoreCount = 0;
+      allIds.forEach(id => {
+        const card = recipeState.cardsMap.get(id);
+        totalUsd += getCardRefPrice(card);
+        if (findStoreMatch(id, card)) inStoreCount++;
+      });
+
+      const cupTotal = Math.round(totalUsd * recipeState.cupRate);
+
+      document.getElementById("stat-deck-name").textContent = recipeState.deckName || "Mi Deck";
+      document.getElementById("stat-main-count").textContent = String(recipeState.main.length);
+      document.getElementById("stat-extra-side-count").textContent = `${recipeState.extra.length} / ${recipeState.side.length}`;
+      document.getElementById("stat-in-store").textContent = `${inStoreCount} / ${allIds.length}`;
+      document.getElementById("stat-est-price").textContent = `$${totalUsd.toFixed(2)}`;
+      document.getElementById("stat-est-cup").textContent = `${cupTotal.toLocaleString("es-ES")} CUP`;
+
+      document.getElementById("badge-main-total").textContent = `${recipeState.main.length} cartas`;
+      document.getElementById("badge-extra-total").textContent = `${recipeState.extra.length} cartas`;
+      document.getElementById("badge-side-total").textContent = `${recipeState.side.length} cartas`;
+
+      renderSection("container-main-deck", recipeState.main);
+      renderSection("container-extra-deck", recipeState.extra);
+      renderSection("container-side-deck", recipeState.side);
+
+      document.getElementById("btn-download-ydk").classList.remove("hidden");
+      document.getElementById("btn-clear-deck").classList.remove("hidden");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function loadDeckFromText(text, name = "Mi Deck") {
+      const parsed = parseYdk(text);
+      const total = parsed.main.length + parsed.extra.length + parsed.side.length;
+      if (total === 0) {
+        setStatus("No se encontraron códigos de cartas válidos en el archivo .ydk.", "error");
+        return;
+      }
+
+      recipeState.deckName = name.replace(/\.ydk$/i, "") || "Mi Deck";
+      recipeState.rawYdk = text;
+      recipeState.main = parsed.main;
+      recipeState.extra = parsed.extra;
+      recipeState.side = parsed.side;
+
+      const allIds = [...parsed.main, ...parsed.extra, ...parsed.side];
+      setStatus(`Cargando ${total} cartas desde YGOPRODeck...`, "loading");
+      await fetchCardsByIds(allIds);
+      renderDeck();
+
+      const missing = Array.from(new Set(allIds)).filter(id => !recipeState.cardsMap.has(id)).length;
+      if (missing > 0) {
+        setStatus(`Receta cargada (${total} cartas). ${missing} ID(s) no se encontraron en la API de YGOPRODeck.`, "error");
+      } else {
+        setStatus(`Receta "${recipeState.deckName}" cargada correctamente (${total} cartas).`, "ok");
+      }
+      showToast("Receta cargada");
+    }
+
+    function openCardModal(cardId) {
+      const card = recipeState.cardsMap.get(String(cardId));
+      const modal = document.getElementById("card-modal");
+      const titleEl = document.getElementById("cm-title");
+      const bodyEl = document.getElementById("cm-body");
+      const footerEl = document.getElementById("cm-footer");
+      if (!modal || !bodyEl) return;
+
+      const match = findStoreMatch(cardId, card);
+      if (!card) {
+        titleEl.textContent = `Carta ID ${cardId}`;
+        bodyEl.innerHTML = `<p class="text-sm text-gray-400">No se pudo obtener la información de esta carta desde la API.</p>`;
+        footerEl.innerHTML = "";
+      } else {
+        const imgUrl = getCardImageUrl(card, false);
+        const kind = getCardKindBadge(card);
+        const refUsd = getCardRefPrice(card);
+        const refCup = Math.round(refUsd * recipeState.cupRate);
+        const refSaldo = recipeState.saldoCupValue > 0 ? Math.round(refCup * (360 / recipeState.saldoCupValue)) : 0;
+
+        titleEl.textContent = card.name;
+        bodyEl.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-4 sm:gap-5">
+            <div class="w-40 sm:w-full mx-auto rounded-xl overflow-hidden bg-obsidian-950 border border-obsidian-700">
+              ${imgUrl ? `<img src="${imgUrl}" alt="${card.name.replace(/"/g, '&quot;')}" class="w-full h-auto object-cover" />` : ''}
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm">
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${kind.cls}">${card.type}</span>
+                ${card.attribute ? `<span class="px-2 py-0.5 rounded-lg bg-obsidian-800 border border-obsidian-600 text-gray-200 text-[11px] font-semibold">${card.attribute}</span>` : ''}
+                ${card.race ? `<span class="px-2 py-0.5 rounded-lg bg-obsidian-800 border border-obsidian-600 text-gray-200 text-[11px] font-semibold">${card.race}</span>` : ''}
+                ${card.level != null ? `<span class="px-2 py-0.5 rounded-lg bg-obsidian-800 border border-gold-500/40 text-gold-400 text-[11px] font-bold">Nivel/Rango ${card.level}</span>` : ''}
+                ${card.linkval != null ? `<span class="px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 text-[11px] font-bold">LINK-${card.linkval}</span>` : ''}
+              </div>
+              ${card.atk != null ? `<p class="font-bold text-white">ATK <span class="text-gold-400">${card.atk}</span>${card.def != null ? ` &nbsp;/&nbsp; DEF <span class="text-gold-400">${card.def}</span>` : ''}</p>` : ''}
+              <div class="p-3 rounded-xl bg-obsidian-950 border border-obsidian-700 text-gray-200 leading-relaxed whitespace-pre-line text-xs">${card.desc || ''}</div>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <div class="p-2.5 rounded-xl bg-obsidian-800 border border-obsidian-700">
+                  <p class="text-[10px] text-gray-400 uppercase font-semibold">Ref. TCGPlayer</p>
+                  <p class="text-sm font-extrabold text-gold-400">$${refUsd.toFixed(2)} USD</p>
+                  <p class="text-[10px] text-gray-400">${refCup.toLocaleString("es-ES")} CUP · ${refSaldo} Saldo</p>
+                </div>
+                <div class="p-2.5 rounded-xl bg-obsidian-800 border ${match ? 'border-emerald-500/50' : 'border-obsidian-700'}">
+                  <p class="text-[10px] text-gray-400 uppercase font-semibold">Majestic TCG</p>
+                  ${match
+                    ? `<p class="text-sm font-extrabold text-emerald-400">En stock ($${Number(match.price || 0).toFixed(2)})</p><p class="text-[10px] text-gray-400">${match.stock} disponible(s)</p>`
+                    : `<p class="text-xs font-semibold text-gray-300 mt-0.5">No está en catálogo</p><p class="text-[10px] text-gray-500">Puedes pedirla por encargo</p>`
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        footerEl.innerHTML = `
+          <span class="text-[11px] text-gray-400 font-mono">Passcode: ${card.id}</span>
+          <a href="index.html#catalogo" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs transition-colors">
+            ${match ? 'Ver en la Tienda' : 'Ir al Catálogo'}
+          </a>
+        `;
+      }
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeCardModal() {
+      const modal = document.getElementById("card-modal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function exportWhatsappDeck() {
+      const fmtSection = (label, ids) => {
+        if (!ids.length) return "";
+        const entries = buildEntries(ids);
+        const lines = entries.map(({ id, count }) => {
+          const c = recipeState.cardsMap.get(id);
+          return `• ${count}x ${c ? c.name : id}`;
+        });
+        return `*${label} (${ids.length}):*\n${lines.join("\n")}`;
+      };
+      const parts = [
+        `Hola Majestic TCG, quiero cotizar esta receta (*${recipeState.deckName}*):`,
+        fmtSection("Main Deck", recipeState.main),
+        fmtSection("Extra Deck", recipeState.extra),
+        fmtSection("Side Deck", recipeState.side)
+      ].filter(Boolean).join("\n\n");
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(parts)}`, "_blank", "noopener");
+    }
+
+    function downloadCurrentYdk() {
+      if (!recipeState.rawYdk) return;
+      const blob = new Blob([recipeState.rawYdk], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${recipeState.deckName || "receta"}.ydk`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function clearDeck() {
+      recipeState.deckName = "Mi Deck";
+      recipeState.rawYdk = "";
+      recipeState.main = [];
+      recipeState.extra = [];
+      recipeState.side = [];
+      document.getElementById("deck-results").classList.add("hidden");
+      document.getElementById("btn-download-ydk").classList.add("hidden");
+      document.getElementById("btn-clear-deck").classList.add("hidden");
+      document.getElementById("ydk-file-input").value = "";
+      setStatus("");
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("footer-year").textContent = String(new Date().getFullYear());
+      if (window.lucide) lucide.createIcons();
+      loadStoreContext();
+
+      document.getElementById("btn-mobile-menu").addEventListener("click", () => {
+        document.getElementById("mobile-menu").classList.toggle("hidden");
+      });
+
+      // File upload
+      const fileInp = document.getElementById("ydk-file-input");
+      fileInp.addEventListener("change", async e => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const txt = await f.text();
+        await loadDeckFromText(txt, f.name);
+      });
+
+      // Drag & drop
+      const dropzone = document.getElementById("ydk-dropzone");
+      ["dragenter", "dragover"].forEach(ev => {
+        dropzone.addEventListener(ev, e => {
+          e.preventDefault();
+          dropzone.classList.add("drop-active");
+        });
+      });
+      ["dragleave", "drop"].forEach(ev => {
+        dropzone.addEventListener(ev, e => {
+          e.preventDefault();
+          dropzone.classList.remove("drop-active");
+        });
+      });
+      dropzone.addEventListener("drop", async e => {
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!f) return;
+        const txt = await f.text();
+        await loadDeckFromText(txt, f.name);
+      });
+
+      // Paste panel
+      const pastePanel = document.getElementById("ydk-paste-panel");
+      document.getElementById("btn-toggle-paste").addEventListener("click", () => {
+        pastePanel.classList.toggle("hidden");
+      });
+      document.getElementById("btn-close-paste").addEventListener("click", () => {
+        pastePanel.classList.add("hidden");
+      });
+      document.getElementById("btn-load-paste").addEventListener("click", async () => {
+        const txt = document.getElementById("ydk-paste-textarea").value;
+        await loadDeckFromText(txt, "Receta pegada");
+        pastePanel.classList.add("hidden");
+      });
+
+      // View mode & grouping
+      document.querySelectorAll(".view-mode-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          recipeState.viewMode = btn.dataset.viewMode;
+          document.querySelectorAll(".view-mode-btn").forEach(b => {
+            const active = b.dataset.viewMode === recipeState.viewMode;
+            b.className = active
+              ? "view-mode-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-gold-500 text-obsidian-950 transition-colors"
+              : "view-mode-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-obsidian-800 text-gray-300 hover:text-white transition-colors";
+          });
+          renderDeck();
+        });
+      });
+      document.getElementById("chk-group-copies").addEventListener("change", e => {
+        recipeState.groupCopies = e.target.checked;
+        renderDeck();
+      });
+
+      // Action buttons
+      document.getElementById("btn-whatsapp-deck").addEventListener("click", exportWhatsappDeck);
+      document.getElementById("btn-download-ydk").addEventListener("click", downloadCurrentYdk);
+      document.getElementById("btn-clear-deck").addEventListener("click", clearDeck);
+
+      // Card click delegation
+      ["container-main-deck", "container-extra-deck", "container-side-deck"].forEach(id => {
+        document.getElementById(id).addEventListener("click", e => {
+          const btn = e.target.closest("[data-card-id]");
+          if (!btn) return;
+          openCardModal(btn.dataset.cardId);
+        });
+      });
+
+      // Modal close
+      document.getElementById("btn-close-card-modal").addEventListener("click", closeCardModal);
+      document.getElementById("card-modal-backdrop").addEventListener("click", closeCardModal);
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape") closeCardModal();
+      });
+    });
+  </script>
+</body>
+</html>
