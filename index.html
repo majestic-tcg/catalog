@@ -927,6 +927,7 @@
         <button type="button" data-admin-tab="posts" class="admin-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors">Publicaciones</button>
         <button type="button" data-admin-tab="links" class="admin-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors">Enlaces</button>
         <button type="button" data-admin-tab="users" class="admin-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors">Usuarios</button>
+        <button type="button" data-admin-tab="roles" class="admin-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors">Roles</button>
         <button type="button" data-admin-tab="themes" class="admin-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors">Temas</button>
         <button type="button" data-admin-tab="files" class="admin-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors">Imágenes</button>
         <button type="button" data-admin-tab="database" class="admin-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors">Base de Datos</button>
@@ -2370,6 +2371,79 @@
     const DEFAULT_LINKS = [];
 
     const DEFAULT_USERS = [];
+    const PERMISSION_DEFS = [
+      { key: "adminPanel", label: "Panel Admin", desc: "Permite ver el botón y entrar al panel de administración" },
+      { key: "manageProducts", label: "Gestionar Productos", desc: "Crear, editar y eliminar cartas y accesorios" },
+      { key: "managePosts", label: "Gestionar Publicaciones", desc: "Editar noticias, banners y enlaces" },
+      { key: "manageUsers", label: "Gestionar Usuarios y Roles", desc: "Editar usuarios, etiquetas, roles y permisos" },
+      { key: "publishRecipes", label: "Publicar Recetas", desc: "Subir y publicar decks en el Visor de Recetas" },
+      { key: "editRecipes", label: "Editar Recetas", desc: "Modificar recetas ya publicadas en el Visor" },
+      { key: "deleteRecipes", label: "Eliminar Recetas", desc: "Borrar recetas publicadas en el Visor" }
+    ];
+
+    const DEFAULT_ROLES = [
+      {
+        id: "role-admin",
+        name: "Admin",
+        color: "gold",
+        isSystem: true,
+        permissions: {
+          adminPanel: true,
+          manageProducts: true,
+          managePosts: true,
+          manageUsers: true,
+          publishRecipes: true,
+          editRecipes: true,
+          deleteRecipes: true
+        }
+      },
+      {
+        id: "role-mod",
+        name: "Moderador",
+        color: "arcane",
+        isSystem: false,
+        permissions: {
+          adminPanel: false,
+          manageProducts: false,
+          managePosts: true,
+          manageUsers: false,
+          publishRecipes: true,
+          editRecipes: true,
+          deleteRecipes: false
+        }
+      },
+      {
+        id: "role-vip",
+        name: "Cliente VIP",
+        color: "emerald",
+        isSystem: false,
+        permissions: {
+          adminPanel: false,
+          manageProducts: false,
+          managePosts: false,
+          manageUsers: false,
+          publishRecipes: true,
+          editRecipes: false,
+          deleteRecipes: false
+        }
+      },
+      {
+        id: "role-user",
+        name: "Usuario",
+        color: "sky",
+        isSystem: true,
+        permissions: {
+          adminPanel: false,
+          manageProducts: false,
+          managePosts: false,
+          manageUsers: false,
+          publishRecipes: false,
+          editRecipes: false,
+          deleteRecipes: false
+        }
+      }
+    ];
+
     const DEFAULT_USER_TAGS = [
       { id: "tag-vip", label: "VIP", color: "gold" },
       { id: "tag-premium", label: "Premium", color: "arcane" },
@@ -2401,6 +2475,9 @@
       users: JSON.parse(JSON.stringify(DEFAULT_USERS)),
       userTags: JSON.parse(JSON.stringify(DEFAULT_USER_TAGS)),
       editingTagId: null,
+      roles: JSON.parse(JSON.stringify(DEFAULT_ROLES)),
+      editingRoleId: null,
+      recipes: [],
       themes: JSON.parse(JSON.stringify(DEFAULT_THEMES)),
       activeThemeId: "obsidian-gold",
       cupRate: 985,
@@ -2432,6 +2509,16 @@
       if (savedLinks) adminState.links = JSON.parse(savedLinks) || adminState.links;
       const savedUsers = localStorage.getItem("majestic_tcg_users");
       if (savedUsers) adminState.users = JSON.parse(savedUsers) || adminState.users;
+      const savedRoles = localStorage.getItem("majestic_tcg_roles");
+      if (savedRoles) {
+        const parsedRoles = JSON.parse(savedRoles);
+        if (Array.isArray(parsedRoles) && parsedRoles.length > 0) adminState.roles = parsedRoles;
+      }
+      const savedRecipes = localStorage.getItem("majestic_tcg_recipes");
+      if (savedRecipes) {
+        const parsedRec = JSON.parse(savedRecipes);
+        if (Array.isArray(parsedRec)) adminState.recipes = parsedRec;
+      }
       const savedUserTags = localStorage.getItem("majestic_tcg_user_tags");
       if (savedUserTags) adminState.userTags = JSON.parse(savedUserTags) || adminState.userTags;
       if (localStorage.getItem("majestic_tcg_admin_auth") === "1") adminState.isAuthenticated = true;
@@ -2474,6 +2561,9 @@
         posts: adminState.posts,
         links: adminState.links,
         users: adminState.users,
+        userTags: adminState.userTags,
+        roles: adminState.roles,
+        recipes: adminState.recipes,
         themes: adminState.themes,
         activeThemeId: adminState.activeThemeId,
         cupRate: adminState.cupRate,
@@ -2493,6 +2583,8 @@
         categories: adminState.categories,
         banners: adminState.banners,
         userTags: adminState.userTags,
+        roles: adminState.roles,
+        recipes: adminState.recipes,
         themes: adminState.themes,
         activeThemeId: adminState.activeThemeId,
         cupRate: adminState.cupRate,
@@ -2519,6 +2611,8 @@
       if (Array.isArray(snap.links)) adminState.links = snap.links;
       if (Array.isArray(snap.users) && snap.users.length > 0) adminState.users = snap.users;
       if (Array.isArray(snap.userTags) && snap.userTags.length > 0) adminState.userTags = snap.userTags;
+      if (Array.isArray(snap.roles) && snap.roles.length > 0) adminState.roles = snap.roles;
+      if (Array.isArray(snap.recipes)) adminState.recipes = snap.recipes;
       if (typeof updateNavAuthUI === "function") updateNavAuthUI();
       if (Array.isArray(snap.themes) && snap.themes.length > 0) adminState.themes = snap.themes;
       if (snap.activeThemeId) adminState.activeThemeId = snap.activeThemeId;
@@ -2546,6 +2640,8 @@
         localStorage.setItem("majestic_tcg_links", JSON.stringify(adminState.links));
         localStorage.setItem("majestic_tcg_users", JSON.stringify(adminState.users));
         localStorage.setItem("majestic_tcg_user_tags", JSON.stringify(adminState.userTags));
+        localStorage.setItem("majestic_tcg_roles", JSON.stringify(adminState.roles));
+        localStorage.setItem("majestic_tcg_recipes", JSON.stringify(adminState.recipes || []));
         localStorage.setItem("majestic_tcg_themes", JSON.stringify(adminState.themes));
         localStorage.setItem("majestic_tcg_active_theme", adminState.activeThemeId);
         localStorage.setItem("majestic_tcg_cup_rate", String(adminState.cupRate));
@@ -3540,10 +3636,24 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function getRoleObj(roleName) {
+      if (!roleName) return null;
+      const key = String(roleName).trim().toLowerCase();
+      return (adminState.roles || DEFAULT_ROLES).find(r => String(r.name || "").trim().toLowerCase() === key) || null;
+    }
+
+    function userHasPermission(user, permKey) {
+      if (!user || !user.role) return false;
+      const rName = String(user.role).trim().toLowerCase();
+      if (rName === "admin" || rName === "administrador") return true;
+      const roleObj = getRoleObj(user.role);
+      return Boolean(roleObj && roleObj.permissions && roleObj.permissions[permKey]);
+    }
+
     function isAdminUser(user) {
       if (!user || !user.role) return false;
       const r = String(user.role).trim().toLowerCase();
-      return r === "admin" || r === "administrador";
+      return r === "admin" || r === "administrador" || userHasPermission(user, "adminPanel");
     }
 
     function openAdminEntry() {
@@ -4226,7 +4336,7 @@
       } else if (tab === "users") {
         const ed = adminState.users.find(u => u.id === adminState.editingUserId);
         const edTag = adminState.userTags.find(t => t.id === adminState.editingTagId);
-        const rolesList = ["Usuario", "Cliente VIP", "Moderador", "Admin"];
+        const rolesList = (adminState.roles && adminState.roles.length ? adminState.roles.map(r => r.name) : ["Usuario", "Cliente VIP", "Moderador", "Admin"]);
         box.innerHTML = `
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="space-y-5 h-fit">
@@ -4345,6 +4455,105 @@
                   </div>
                 </div>
               `).join("")}
+            </div>
+          </div>
+        `;
+      } else if (tab === "roles") {
+        const edRole = (adminState.roles || []).find(r => r.id === adminState.editingRoleId);
+        const roleColors = [
+          { key: "gold", label: "Dorado" },
+          { key: "arcane", label: "Violeta" },
+          { key: "emerald", label: "Verde" },
+          { key: "sky", label: "Azul" },
+          { key: "rose", label: "Rojo" }
+        ];
+        box.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form id="admin-role-form" class="p-5 rounded-2xl bg-obsidian-800/70 border border-obsidian-700 space-y-4 h-fit">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="font-bold text-white text-sm">${edRole ? `Editar rol: ${edRole.name}` : "Crear nuevo rol"}</h4>
+                ${edRole ? `<button type="button" id="btn-role-cancel-edit" class="text-[11px] text-gray-400 hover:text-white">Cancelar</button>` : ""}
+              </div>
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-[11px] text-gray-400 mb-1">Nombre del rol</label>
+                  <input id="role-name-input" type="text" required placeholder="Ej: Editor, Duelista Pro" value="${edRole ? edRole.name.replace(/"/g, '&quot;') : ''}"
+                    ${edRole && edRole.isSystem ? 'readonly' : ''}
+                    class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white ${edRole && edRole.isSystem ? 'opacity-70' : ''}" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-gray-400 mb-1">Color de etiqueta</label>
+                  <select id="role-color-input" class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white">
+                    ${roleColors.map(c => `<option value="${c.key}" ${(edRole ? edRole.color : 'emerald') === c.key ? 'selected' : ''}>${c.label}</option>`).join("")}
+                  </select>
+                </div>
+                <div class="space-y-2 pt-1">
+                  <label class="block text-[11px] font-bold text-gray-300 uppercase tracking-wider">Permisos del rol</label>
+                  <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                    ${PERMISSION_DEFS.map(p => {
+                      const checked = edRole && edRole.permissions && edRole.permissions[p.key];
+                      const disabled = edRole && edRole.name.toLowerCase() === "admin" && p.key === "adminPanel";
+                      return `
+                        <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-obsidian-900/80 border border-obsidian-700 cursor-pointer hover:border-gold-500/40">
+                          <input type="checkbox" data-role-perm="${p.key}" ${checked ? "checked" : ""} ${disabled ? "checked disabled" : ""} class="mt-0.5 accent-[#d4af37]" />
+                          <span class="min-w-0">
+                            <span class="block text-xs font-bold text-white">${p.label}</span>
+                            <span class="block text-[10px] text-gray-400 leading-tight">${p.desc}</span>
+                          </span>
+                        </label>
+                      `;
+                    }).join("")}
+                  </div>
+                </div>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs transition-colors">
+                ${edRole ? "Guardar cambios del rol" : "Crear rol"}
+              </button>
+            </form>
+
+            <div class="lg:col-span-2 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="font-bold text-white text-sm">Roles registrados (${(adminState.roles || []).length})</h4>
+                <p class="text-[11px] text-gray-400">Activa o desactiva permisos al instante</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                ${(adminState.roles || []).map(role => {
+                  const userCount = adminState.users.filter(u => String(u.role || "").toLowerCase() === String(role.name || "").toLowerCase()).length;
+                  const activePerms = PERMISSION_DEFS.filter(p => role.permissions && role.permissions[p.key]);
+                  return `
+                    <div class="p-4 rounded-2xl bg-obsidian-800/70 border border-obsidian-700 space-y-3 flex flex-col justify-between">
+                      <div class="space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                          <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase border ${getUserTagClass(role.color)}">${role.name}</span>
+                            <span class="text-[11px] text-gray-400">${userCount} usuario${userCount === 1 ? '' : 's'}</span>
+                          </div>
+                          ${role.isSystem ? `<span class="text-[10px] text-gray-500 font-semibold">Base</span>` : ''}
+                        </div>
+                        <div class="space-y-1.5">
+                          ${PERMISSION_DEFS.map(p => {
+                            const has = Boolean(role.permissions && role.permissions[p.key]);
+                            const locked = String(role.name || "").toLowerCase() === "admin" && p.key === "adminPanel";
+                            return `
+                              <label class="flex items-center justify-between gap-2 text-xs py-1 px-2 rounded-lg bg-obsidian-900/60 border border-obsidian-800 cursor-pointer">
+                                <span class="text-gray-200 truncate">${p.label}</span>
+                                <input type="checkbox" data-quick-role-perm="${role.id}::${p.key}" ${has ? "checked" : ""} ${locked ? "disabled" : ""} class="accent-[#d4af37] shrink-0" />
+                              </label>
+                            `;
+                          }).join("")}
+                        </div>
+                      </div>
+                      <div class="flex items-center justify-between gap-2 pt-2 border-t border-obsidian-700/70">
+                        <span class="text-[10px] text-gray-400">${activePerms.length}/${PERMISSION_DEFS.length} permisos activos</span>
+                        <div class="flex items-center gap-1.5">
+                          <button type="button" data-edit-role="${role.id}" class="px-2.5 py-1 rounded-lg bg-obsidian-700 hover:bg-obsidian-600 text-[11px] font-semibold text-gold-400">Editar</button>
+                          ${!role.isSystem ? `<button type="button" data-del-role="${role.id}" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-[11px] font-semibold text-rose-300">Borrar</button>` : ''}
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
             </div>
           </div>
         `;
@@ -5122,6 +5331,103 @@
           if (hexSpan) hexSpan.textContent = e.target.value;
           applyTheme(active);
           persistAdminData();
+        }
+      });
+
+      contentBox.addEventListener("submit", e => {
+        if (e.target.id !== "admin-role-form") return;
+        e.preventDefault();
+        const name = (document.getElementById("role-name-input")?.value || "").trim();
+        const color = (document.getElementById("role-color-input")?.value || "emerald").trim();
+        if (!name) return;
+        const permissions = {};
+        PERMISSION_DEFS.forEach(p => {
+          const chk = e.target.querySelector(`[data-role-perm="${p.key}"]`);
+          permissions[p.key] = Boolean(chk && chk.checked);
+        });
+        if (adminState.editingRoleId) {
+          const idx = adminState.roles.findIndex(r => r.id === adminState.editingRoleId);
+          if (idx >= 0) {
+            const oldName = adminState.roles[idx].name;
+            const isAdminBase = String(oldName).toLowerCase() === "admin";
+            if (isAdminBase) permissions.adminPanel = true;
+            adminState.roles[idx] = {
+              ...adminState.roles[idx],
+              name: adminState.roles[idx].isSystem ? oldName : name,
+              color,
+              permissions
+            };
+            if (!adminState.roles[idx].isSystem && oldName !== name) {
+              adminState.users = adminState.users.map(u => u.role === oldName ? { ...u, role: name } : u);
+            }
+          }
+          adminState.editingRoleId = null;
+          showToast(`Rol "${name}" actualizado`);
+        } else {
+          if (adminState.roles.some(r => String(r.name || "").toLowerCase() === name.toLowerCase())) {
+            showToast("Ya existe un rol con ese nombre", "error");
+            return;
+          }
+          adminState.roles.push({
+            id: "role-" + Date.now(),
+            name,
+            color,
+            isSystem: false,
+            permissions
+          });
+          showToast(`Rol "${name}" creado`);
+        }
+        persistAdminData();
+        updateNavAuthUI();
+        renderAdminTabContent();
+      });
+
+      contentBox.addEventListener("change", e => {
+        const qp = e.target.dataset && e.target.dataset.quickRolePerm;
+        if (!qp) return;
+        const [roleId, permKey] = qp.split("::");
+        const role = (adminState.roles || []).find(r => r.id === roleId);
+        if (!role) return;
+        if (!role.permissions) role.permissions = {};
+        if (String(role.name || "").toLowerCase() === "admin" && permKey === "adminPanel") {
+          e.target.checked = true;
+          return;
+        }
+        role.permissions[permKey] = Boolean(e.target.checked);
+        persistAdminData();
+        updateNavAuthUI();
+        renderAdminTabContent();
+        showToast(`Permiso actualizado en ${role.name}`);
+      });
+
+      contentBox.addEventListener("click", e => {
+        if (e.target.id === "btn-role-cancel-edit") {
+          adminState.editingRoleId = null;
+          renderAdminTabContent();
+          return;
+        }
+        const editRoleBtn = e.target.closest("[data-edit-role]");
+        if (editRoleBtn) {
+          adminState.editingRoleId = editRoleBtn.dataset.editRole;
+          renderAdminTabContent();
+          return;
+        }
+        const delRoleBtn = e.target.closest("[data-del-role]");
+        if (delRoleBtn) {
+          const rid = delRoleBtn.dataset.delRole;
+          const targetRole = (adminState.roles || []).find(r => r.id === rid);
+          if (!targetRole || targetRole.isSystem) return;
+          adminState.roles = adminState.roles.filter(r => r.id !== rid);
+          adminState.users = adminState.users.map(u =>
+            String(u.role || "").toLowerCase() === String(targetRole.name || "").toLowerCase()
+              ? { ...u, role: "Usuario" }
+              : u
+          );
+          if (adminState.editingRoleId === rid) adminState.editingRoleId = null;
+          persistAdminData();
+          updateNavAuthUI();
+          renderAdminTabContent();
+          showToast(`Rol "${targetRole.name}" eliminado`);
         }
       });
 
