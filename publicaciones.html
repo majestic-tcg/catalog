@@ -377,7 +377,36 @@
       }
     }
 
+    // Pega aquí tu URL /exec de Google Sheets (Apps Script) para cargar publicaciones desde la nube.
+    const DEFAULT_SHEETS_API_URL = "";
+
+    function getPubSheetsApiUrl() {
+      if (DEFAULT_SHEETS_API_URL) return DEFAULT_SHEETS_API_URL.trim();
+      try {
+        const raw = localStorage.getItem("majestic_tcg_db_config");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.sheetsApiUrl) return String(parsed.sheetsApiUrl).trim();
+        }
+      } catch (e) {}
+      return "";
+    }
+
     async function loadPostsDatabase() {
+      const sheetsUrl = getPubSheetsApiUrl();
+      if (sheetsUrl) {
+        try {
+          const sep = sheetsUrl.includes("?") ? "&" : "?";
+          const shRes = await fetch(`${sheetsUrl}${sep}target=posts&t=${Date.now()}`, { cache: "no-store" });
+          if (shRes.ok) {
+            const shData = await shRes.json();
+            if (shData && shData.ok !== false && Array.isArray(shData.posts)) {
+              applyData(shData);
+              return;
+            }
+          }
+        } catch (e) {}
+      }
       try {
         const [rPost, rCfg] = await Promise.all([
           fetch("publicaciones.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null),

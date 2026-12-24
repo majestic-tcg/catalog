@@ -9,7 +9,7 @@
       "status": "Activo",
       "phone": "+53 50000000",
       "avatar": "",
-      "tag": "Staff"
+      "tag": "Campeón"
     },
     {
       "id": "usr-2",
@@ -32,19 +32,7 @@
       "phone": "+53 50000000",
       "avatar": "",
       "tag": ""
-    },
-    {
-      "id": "USR-Z3FY7K",
-      "username": "noam_22",
-      "name": "Noam Eclat",
-      "phone": "+53 51027266",
-      "contact": "+53 51027266",
-      "password": "mist2026",
-      "role": "Admin",
-      "status": "Activo",
-      "verified": true,
-      "tag": "Staff"
     }
   ],
-  "updatedAt": "2026-12-11T15:52:42.200Z"
+  "updatedAt": "2026-12-01T16:31:26.000Z"
 }

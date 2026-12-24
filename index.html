@@ -894,7 +894,7 @@
           <span id="admin-db-status-badge" class="px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-obsidian-800 border border-obsidian-600 text-gray-300">BD: Sincronizada</span>
           <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
             <button id="btn-admin-github-publish" type="button" class="hidden px-3 py-1.5 sm:py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 text-[11px] sm:text-xs font-bold transition-colors">
-              Publicar cambios
+              Publicar en Sheets
             </button>
             <button id="btn-admin-upload-files" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 text-[11px] sm:text-xs font-bold transition-colors">
               <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
@@ -1295,10 +1295,11 @@
     const WHATSAPP_NUMBER = "5351027266";
     const FREE_SHIPPING_THRESHOLD = 10;
 
-    // Configuración pública de Base de Datos (opcional para GitHub Pages).
-    // Si completas estos datos aquí, todos los visitantes leerán el catálogo desde la nube.
+    // Configuración pública de Base de Datos con Google Sheets (Google Apps Script).
+    // Pega aquí tu URL /exec para que todos los visitantes lean el catálogo desde tu hoja de cálculo.
     const DEFAULT_DB_CONFIG = {
-      provider: "github", // "github" | "resources" | "local" | "firebase" | "supabase"
+      provider: "sheets", // "sheets" | "resources" | "local" | "firebase" | "supabase"
+      sheetsApiUrl: "",   // Ej: "https://script.google.com/macros/s/AKfycb.../exec"
       productsPath: "productos.json",
       postsPath: "publicaciones.json",
       configPath: "config.json",
@@ -2447,11 +2448,8 @@
       if (savedDbCfg) {
         const parsedCfg = JSON.parse(savedDbCfg);
         dbConfig = { ...DEFAULT_DB_CONFIG, ...parsedCfg };
-        if (dbConfig.provider === "resources") dbConfig.provider = "github";
-        if (dbConfig.githubOwner === "mangelwar" || dbConfig.githubRepo === "majesticstore" || dbConfig.githubBranch === "master") {
-          dbConfig.githubOwner = "majestic-tcg";
-          dbConfig.githubRepo = "catalog";
-          dbConfig.githubBranch = "main";
+        if (dbConfig.provider === "resources" || dbConfig.provider === "github") {
+          dbConfig.provider = "sheets";
           localStorage.setItem("majestic_tcg_db_config", JSON.stringify(dbConfig));
         }
       }
@@ -2594,21 +2592,42 @@
       try { return localStorage.getItem("majestic_tcg_gh_token") || ""; } catch (e) { return ""; }
     }
 
+    function getSheetsApiUrl() {
+      return String(dbConfig.sheetsApiUrl || DEFAULT_DB_CONFIG.sheetsApiUrl || "").trim();
+    }
+
+    function getSheetsAdminKey() {
+      try { return localStorage.getItem("majestic_tcg_sheets_key") || ""; } catch (e) { return ""; }
+    }
+
     function updateDbStatusBadge() {
       const badge = document.getElementById("admin-db-status-badge");
-      const ghPubBtn = document.getElementById("btn-admin-github-publish");
-      if (ghPubBtn) {
-        ghPubBtn.classList.toggle("hidden", dbConfig.provider !== "github");
+      const pubBtn = document.getElementById("btn-admin-github-publish");
+      const hasSheetsUrl = Boolean(getSheetsApiUrl());
+      if (pubBtn) {
+        pubBtn.classList.toggle("hidden", dbConfig.provider !== "sheets");
       }
       if (!badge) return;
       const isDirty = (() => { try { return localStorage.getItem("majestic_tcg_local_dirty") === "1"; } catch (e) { return false; } })();
-      const provLabel = dbConfig.provider === "github" ? "Nube" : dbConfig.provider === "resources" ? "db.json" : dbConfig.provider === "firebase" ? "Firebase" : dbConfig.provider === "supabase" ? "Supabase" : "Local (IndexedDB)";
+      const provLabel = dbConfig.provider === "sheets" ? (hasSheetsUrl ? "Google Sheets" : "JSON Local") : dbConfig.provider === "github" ? "Nube" : dbConfig.provider === "resources" ? "db.json" : dbConfig.provider === "firebase" ? "Firebase" : dbConfig.provider === "supabase" ? "Supabase" : "Local (IndexedDB)";
       if (dbSyncState.status === "syncing") {
         badge.textContent = `BD: Sincronizando (${provLabel})...`;
         badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 border border-amber-500/40 text-amber-300";
       } else if (dbSyncState.status === "error") {
         badge.textContent = `BD: Error (${provLabel})`;
         badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 border border-rose-500/40 text-rose-300";
+      } else if (dbConfig.provider === "sheets") {
+        if (!hasSheetsUrl) {
+          badge.textContent = isDirty ? "BD: Local (sin conectar Sheets)" : "BD: Local (JSON)";
+          badge.className = isDirty
+            ? "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 border border-amber-500/40 text-amber-300"
+            : "px-2 py-0.5 rounded-full text-[10px] font-bold bg-obsidian-800 border border-obsidian-600 text-gray-300";
+        } else {
+          badge.textContent = isDirty ? "BD: Sheets (cambios sin publicar)" : "BD: Sheets sincronizada";
+          badge.className = isDirty
+            ? "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 border border-amber-500/40 text-amber-300"
+            : "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 border border-emerald-500/40 text-emerald-300";
+        }
       } else if (dbConfig.provider === "github") {
         badge.textContent = isDirty ? "BD: Cambios sin publicar" : "BD: Sincronizada";
         badge.className = isDirty
@@ -2775,6 +2794,119 @@
         dbSyncState = { status: "error", lastSync: dbSyncState.lastSync, error: err.message || "Error al conectar con GitHub" };
         updateDbStatusBadge();
         return { ok: false, error: dbSyncState.error };
+      }
+    }
+
+    async function pullFromGoogleSheets() {
+      const apiUrl = getSheetsApiUrl();
+      if (!apiUrl) return { ok: false, error: "Falta la URL de Google Sheets (Apps Script)." };
+      dbSyncState = { status: "syncing", lastSync: dbSyncState.lastSync, error: "" };
+      updateDbStatusBadge();
+      try {
+        const sep = apiUrl.includes("?") ? "&" : "?";
+        const res = await fetch(`${apiUrl}${sep}target=all&t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data || data.ok === false) {
+          throw new Error((data && data.error) || "Respuesta inválida de Google Sheets");
+        }
+        dbSyncState = { status: "synced", lastSync: new Date().toLocaleTimeString(), error: "" };
+        updateDbStatusBadge();
+        return { ok: true, data };
+      } catch (err) {
+        dbSyncState = { status: "error", lastSync: dbSyncState.lastSync, error: err.message || "Error al leer Google Sheets" };
+        updateDbStatusBadge();
+        return { ok: false, error: dbSyncState.error };
+      }
+    }
+
+    async function testGoogleSheetsConnection() {
+      const apiUrl = getSheetsApiUrl();
+      if (!apiUrl) return { ok: false, error: "Pega primero la URL de tu Web App (/exec)." };
+      try {
+        const res = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "test",
+            adminKey: getSheetsAdminKey().trim()
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error((data && data.error) || "No se pudo verificar la conexión.");
+        return { ok: true, message: data.message || "Conexión exitosa con Google Sheets." };
+      } catch (err) {
+        return { ok: false, error: err.message || "Error de conexión con Google Sheets." };
+      }
+    }
+
+    async function pushSnapshotToSheets(snapshot, onlyTarget = "all") {
+      const apiUrl = getSheetsApiUrl();
+      if (!apiUrl) return { ok: false, error: "Configura tu URL de Google Sheets en Admin → Base de Datos." };
+
+      dbSyncState = { status: "syncing", lastSync: dbSyncState.lastSync, error: "" };
+      updateDbStatusBadge();
+
+      try {
+        let payloadData;
+        let action = "publish_all";
+        if (onlyTarget === "all") {
+          payloadData = snapshot || getStoreSnapshot();
+          payloadData.userTags = adminState.userTags;
+        } else {
+          action = "publish_section";
+          if (onlyTarget === "products") payloadData = getProductsSnapshot();
+          else if (onlyTarget === "posts") payloadData = getPostsSnapshot();
+          else if (onlyTarget === "config") payloadData = getConfigSnapshot();
+          else if (onlyTarget === "users") payloadData = getUsersSnapshot();
+          else payloadData = snapshot || getStoreSnapshot();
+        }
+
+        const res = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action,
+            target: onlyTarget,
+            adminKey: getSheetsAdminKey().trim(),
+            data: payloadData
+          })
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const result = await res.json();
+        if (!result || !result.ok) {
+          throw new Error((result && result.error) || "Google Sheets rechazó la publicación.");
+        }
+
+        if (onlyTarget === "all") {
+          try { localStorage.removeItem("majestic_tcg_local_dirty"); } catch (e) {}
+        }
+        dbSyncState = { status: "synced", lastSync: new Date().toLocaleTimeString(), error: "" };
+        updateDbStatusBadge();
+        return { ok: true, updatedAt: result.updatedAt };
+      } catch (err) {
+        dbSyncState = { status: "error", lastSync: dbSyncState.lastSync, error: err.message || "Error al publicar en Google Sheets" };
+        updateDbStatusBadge();
+        return { ok: false, error: dbSyncState.error };
+      }
+    }
+
+    async function pushUserActionToSheets(payload) {
+      const apiUrl = getSheetsApiUrl();
+      if (!apiUrl) return { ok: false, skipped: true };
+      try {
+        const res = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        return data || { ok: false, error: "Respuesta vacía" };
+      } catch (err) {
+        return { ok: false, error: err.message || "Error de conexión" };
       }
     }
 
@@ -3062,7 +3194,21 @@
 
     async function initDatabaseSync() {
       updateDbStatusBadge();
-      if (dbConfig.provider === "resources" || dbConfig.provider === "github") {
+      if (dbConfig.provider === "sheets" && getSheetsApiUrl()) {
+        const shRes = await pullFromGoogleSheets();
+        if (shRes.ok && shRes.data) {
+          try { localStorage.removeItem("majestic_tcg_local_dirty"); } catch (e) {}
+          applyStoreSnapshot(shRes.data);
+          saveToLocalStorageOnly();
+          await saveToIndexedDB(shRes.data);
+          updateDbStatusBadge();
+          if (adminState.isAuthenticated && adminState.activeTab === "database") {
+            renderAdminTabContent();
+          }
+          return;
+        }
+      }
+      if (dbConfig.provider === "resources" || dbConfig.provider === "github" || dbConfig.provider === "sheets") {
         const res = await pullFromResourcesJson();
         if (res.ok && res.data) {
           try { localStorage.removeItem("majestic_tcg_local_dirty"); } catch (e) {}
@@ -3081,7 +3227,7 @@
         applyStoreSnapshot(idbData);
         saveToLocalStorageOnly();
       }
-      if (dbConfig.provider !== "local" && dbConfig.provider !== "resources" && dbConfig.provider !== "github") {
+      if (dbConfig.provider !== "local" && dbConfig.provider !== "resources" && dbConfig.provider !== "github" && dbConfig.provider !== "sheets") {
         const res = await pullSnapshotFromCloud();
         if (res.ok && res.data) {
           applyStoreSnapshot(res.data);
@@ -3098,7 +3244,7 @@
       saveToLocalStorageOnly();
       const snap = getStoreSnapshot();
       saveToIndexedDB(snap);
-      if (dbConfig.provider === "resources" || dbConfig.provider === "github") {
+      if (dbConfig.provider === "resources" || dbConfig.provider === "github" || dbConfig.provider === "sheets") {
         try { localStorage.setItem("majestic_tcg_local_dirty", "1"); } catch (e) {}
         updateDbStatusBadge();
       } else if (dbConfig.provider !== "local") {
@@ -4352,36 +4498,40 @@
         box.innerHTML = `
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <form id="admin-db-form" class="p-5 rounded-2xl bg-obsidian-800/70 border border-obsidian-700 space-y-4 h-fit">
-              <div class="flex items-center justify-between">
-                <h4 class="font-bold text-white text-sm">Llave de Publicación</h4>
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="sheet" class="w-4 h-4 text-emerald-400"></i>
+                  <h4 class="font-bold text-white text-sm">Publicación con Google Sheets</h4>
+                </div>
                 <span class="text-[11px] font-semibold ${dbSyncState.status === 'error' ? 'text-rose-400' : 'text-emerald-400'}">
                   ${dbSyncState.lastSync ? 'Última sinc: ' + dbSyncState.lastSync : 'Listo'}
                 </span>
               </div>
 
-              <div id="db-github-fields" class="space-y-3">
+              <div id="db-sheets-fields" class="space-y-3">
                 <div>
-                  <label class="block text-[11px] text-gray-400 mb-1">Llave de acceso (<code class="text-gold-400">llave.txt</code>)</label>
-                  <div class="flex items-center gap-2">
-                    <input id="db-gh-token" type="password" placeholder="Carga tu archivo llave.txt" value="${getGitHubToken()}"
-                      class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white" />
-                    <label title="Cargar llave.txt"
-                      class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-obsidian-700 hover:bg-obsidian-600 border border-obsidian-500 text-xs font-semibold text-gold-400 cursor-pointer transition-colors">
-                      <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
-                      <span>Cargar llave.txt</span>
-                      <input id="input-gh-key-file" type="file" class="hidden" />
-                    </label>
-                  </div>
+                  <label class="block text-[11px] text-gray-400 mb-1">URL de Web App (<code class="text-gold-400">Apps Script /exec</code>)</label>
+                  <input id="db-sheets-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="${(dbConfig.sheetsApiUrl || '').replace(/"/g, '&quot;')}"
+                    class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white" />
+                </div>
+
+                <div>
+                  <label class="block text-[11px] text-gray-400 mb-1">Clave de administrador (opcional, si definiste <code class="text-gold-400">ADMIN_KEY</code> en Code.gs)</label>
+                  <input id="db-sheets-key" type="password" placeholder="Deja vacío si no configuraste clave" value="${getSheetsAdminKey().replace(/"/g, '&quot;')}"
+                    class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white" />
                 </div>
 
                 ${dbSyncState.error ? `<p class="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl p-2.5">Error: ${dbSyncState.error}</p>` : ''}
 
                 <div class="flex flex-wrap gap-2 pt-1">
                   <button type="submit" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs">
-                    Guardar llave
+                    Guardar conexión
                   </button>
                   <button type="button" id="btn-db-github-push" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 font-bold text-xs">
-                    Publicar cambios
+                    Publicar en Google Sheets
+                  </button>
+                  <button type="button" id="btn-db-sheets-test" class="px-3.5 py-2 rounded-xl bg-obsidian-700 hover:bg-obsidian-600 text-white font-semibold text-xs">
+                    Probar conexión
                   </button>
                   <button type="button" id="btn-db-reload-gh" class="px-3.5 py-2 rounded-xl bg-obsidian-700 hover:bg-obsidian-600 text-white font-semibold text-xs">
                     Recargar datos
@@ -4391,6 +4541,16 @@
             </form>
 
             <div class="space-y-4">
+              <div class="p-5 rounded-2xl bg-obsidian-800/70 border border-obsidian-700 space-y-2.5">
+                <h4 class="font-bold text-white text-sm">Configuración rápida (3 pasos)</h4>
+                <ol class="text-xs text-gray-300 space-y-1.5 list-decimal list-inside">
+                  <li>Crea una hoja en Google Sheets y abre <strong>Extensiones → Apps Script</strong>.</li>
+                  <li>Pega el archivo <code class="text-gold-400">google-apps-script/Code.gs</code> del ZIP y guarda.</li>
+                  <li><strong>Implementar → Nueva implementación → Aplicación web</strong> (Ejecutar como: <em>Yo</em> · Acceso: <em>Cualquier usuario</em>) y pega la URL <code class="text-gold-400">/exec</code> aquí.</li>
+                </ol>
+                <p class="text-[11px] text-gray-400 pt-1">Sin tokens de GitHub, sin tarjeta de crédito y con pestañas editables (<code class="text-gold-400">Productos</code>, <code class="text-gold-400">Publicaciones</code>, <code class="text-gold-400">Enlaces</code>, <code class="text-gold-400">Config</code>, <code class="text-gold-400">Usuarios</code>).</p>
+              </div>
+
               <div class="p-5 rounded-2xl bg-obsidian-800/70 border border-obsidian-700 space-y-3">
                 <h4 class="font-bold text-white text-sm">Respaldo Manual (JSON)</h4>
                 <p class="text-xs text-gray-400">Descarga todo tu catálogo, banners, temas, publicaciones y usuarios en un archivo JSON o restaura desde uno.</p>
@@ -4404,8 +4564,6 @@
                   </label>
                 </div>
               </div>
-
-
             </div>
           </div>
         `;
@@ -4447,10 +4605,10 @@
       const hdrGhBtn = document.getElementById("btn-admin-github-publish");
       if (hdrGhBtn) {
         hdrGhBtn.addEventListener("click", async () => {
-          const res = await pushSnapshotToGitHub(getStoreSnapshot());
+          const res = await pushSnapshotToSheets(getStoreSnapshot(), "all");
           if (adminState.activeTab === "database") renderAdminTabContent();
-          if (res.ok) showToast("¡Cambios publicados! Espera ~1 min para verlos en vivo.");
-          else showToast("Error GitHub: " + res.error, "error");
+          if (res.ok) showToast("¡Cambios publicados en Google Sheets!");
+          else showToast("Error Sheets: " + res.error, "error");
         });
       }
 
@@ -4462,7 +4620,8 @@
       });
 
       document.getElementById("btn-admin-reset-data").addEventListener("click", async () => {
-        const res = await pullFromResourcesJson();
+        const useSheets = Boolean(getSheetsApiUrl());
+        const res = useSheets ? await pullFromGoogleSheets() : await pullFromResourcesJson();
         if (res.ok && res.data) {
           try { localStorage.removeItem("majestic_tcg_local_dirty"); } catch (err) {}
           adminState.carouselIndex = 0;
@@ -4471,9 +4630,9 @@
           await saveToIndexedDB(res.data);
           updateDbStatusBadge();
           renderAdminTabContent();
-          showToast("Datos recargados desde db.json");
+          showToast(useSheets ? "Datos recargados desde Google Sheets" : "Datos recargados desde JSON local");
         } else {
-          showToast("No se pudo cargar db.json: " + (res.error || ""), "error");
+          showToast("No se pudo recargar: " + (res.error || ""), "error");
         }
       });
 
@@ -5157,17 +5316,18 @@
       contentBox.addEventListener("submit", async e => {
         if (e.target.id !== "admin-db-form") return;
         e.preventDefault();
-        dbConfig.provider = "github";
-        const ghTok = (document.getElementById("db-gh-token")?.value || "").trim();
+        dbConfig.provider = "sheets";
+        dbConfig.sheetsApiUrl = (document.getElementById("db-sheets-url")?.value || "").trim();
+        const sheetsKey = (document.getElementById("db-sheets-key")?.value || "").trim();
         try {
           localStorage.setItem("majestic_tcg_db_config", JSON.stringify(dbConfig));
-          if (ghTok) localStorage.setItem("majestic_tcg_gh_token", ghTok);
-          else localStorage.removeItem("majestic_tcg_gh_token");
+          if (sheetsKey) localStorage.setItem("majestic_tcg_sheets_key", sheetsKey);
+          else localStorage.removeItem("majestic_tcg_sheets_key");
         } catch (err) {}
         updateDbStatusBadge();
         saveToIndexedDB(getStoreSnapshot());
         renderAdminTabContent();
-        showToast("Llave guardada en este navegador");
+        showToast(dbConfig.sheetsApiUrl ? "Conexión con Google Sheets guardada" : "URL limpiada (modo JSON local)");
       });
 
       contentBox.addEventListener("click", async e => {
@@ -5194,12 +5354,37 @@
             showToast("Error al eliminar: " + res.error, "error");
           }
         } else if (id === "btn-db-github-push") {
-          const res = await pushSnapshotToGitHub(getStoreSnapshot());
+          const urlInp = document.getElementById("db-sheets-url");
+          const keyInp = document.getElementById("db-sheets-key");
+          if (urlInp) dbConfig.sheetsApiUrl = urlInp.value.trim();
+          if (keyInp) {
+            const k = keyInp.value.trim();
+            try {
+              if (k) localStorage.setItem("majestic_tcg_sheets_key", k);
+              else localStorage.removeItem("majestic_tcg_sheets_key");
+            } catch (err) {}
+          }
+          try { localStorage.setItem("majestic_tcg_db_config", JSON.stringify(dbConfig)); } catch (err) {}
+          const res = await pushSnapshotToSheets(getStoreSnapshot(), "all");
           renderAdminTabContent();
-          if (res.ok) showToast("¡Cambios publicados! Espera ~1 min para verlos en vivo.");
-          else showToast("Error GitHub: " + res.error, "error");
+          if (res.ok) showToast("¡Cambios publicados en Google Sheets!");
+          else showToast("Error Sheets: " + res.error, "error");
+        } else if (id === "btn-db-sheets-test") {
+          const urlInp = document.getElementById("db-sheets-url");
+          const keyInp = document.getElementById("db-sheets-key");
+          if (urlInp) dbConfig.sheetsApiUrl = urlInp.value.trim();
+          if (keyInp) {
+            const k = keyInp.value.trim();
+            try {
+              if (k) localStorage.setItem("majestic_tcg_sheets_key", k);
+              else localStorage.removeItem("majestic_tcg_sheets_key");
+            } catch (err) {}
+          }
+          const res = await testGoogleSheetsConnection();
+          if (res.ok) showToast(res.message || "Conexión exitosa con Google Sheets");
+          else showToast("Error: " + res.error, "error");
         } else if (id === "btn-db-reload-gh") {
-          const res = await pullFromResourcesJson();
+          const res = getSheetsApiUrl() ? await pullFromGoogleSheets() : await pullFromResourcesJson();
           if (res.ok && res.data) {
             try { localStorage.removeItem("majestic_tcg_local_dirty"); } catch (err) {}
             applyStoreSnapshot(res.data);
@@ -5207,9 +5392,9 @@
             await saveToIndexedDB(res.data);
             updateDbStatusBadge();
             renderAdminTabContent();
-            showToast("Catálogo recargado desde db.json");
+            showToast(getSheetsApiUrl() ? "Catálogo recargado desde Google Sheets" : "Catálogo recargado desde JSON local");
           } else {
-            showToast("No se pudo leer db.json: " + (res.error || ""), "error");
+            showToast("No se pudo recargar: " + (res.error || ""), "error");
           }
         } else if (id === "btn-db-save-resources") {
           const res = await saveSnapshotToResourcesFile(getStoreSnapshot());
@@ -5619,7 +5804,19 @@
           (u.id === currentUser.id || u.username === currentUser.username) ? { ...u, avatar: newAvatarUrl } : u
         );
         try { localStorage.setItem("majestic_tcg_current_user", JSON.stringify(currentUser)); } catch (e) {}
-        if (currentUser.verifyCode) {
+        if (getSheetsApiUrl()) {
+          const avRes = await pushUserActionToSheets({
+            action: "update_avatar",
+            username: currentUser.username,
+            id: currentUser.id,
+            avatar: newAvatarUrl
+          });
+          if (avRes.ok) {
+            saveToLocalStorageOnly();
+          } else {
+            persistAdminData();
+          }
+        } else if (currentUser.verifyCode) {
           try {
             const { randomId, token } = await decryptTokenWithCode(currentUser.verifyCode);
             if (randomId !== currentUser.id) throw new Error("Llave no corresponde a este usuario");
@@ -5809,7 +6006,11 @@
               adminState.users[idx] = { ...adminState.users[idx], id: randomId, verified: true };
             }
 
-            await pushSingleJsonToGitHub(dbConfig.usersPath || "usuarios.json", getUsersSnapshot(), token);
+            if (getSheetsApiUrl()) {
+              await pushSnapshotToSheets(null, "users");
+            } else {
+              await pushSingleJsonToGitHub(dbConfig.usersPath || "usuarios.json", getUsersSnapshot(), token);
+            }
             try { localStorage.setItem("majestic_tcg_current_user", JSON.stringify(currentUser)); } catch (err) {}
             saveToLocalStorageOnly();
             saveToIndexedDB(getStoreSnapshot());
@@ -5923,6 +6124,37 @@
           role: "Usuario",
           status: "Activo"
         };
+
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const prevBtnTxt = submitBtn ? submitBtn.textContent : "";
+        if (getSheetsApiUrl()) {
+          if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Creando cuenta..."; }
+          pushUserActionToSheets({ action: "register_user", user: newUser }).then(res => {
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = prevBtnTxt; }
+            if (res.ok && res.user) {
+              const saved = res.user;
+              adminState.users.push(saved);
+              saveToLocalStorageOnly();
+              if (adminState.isAuthenticated && adminState.activeTab === "users") renderAdminTabContent();
+              currentUser = {
+                id: saved.id,
+                username: saved.username,
+                name: saved.name,
+                phone: saved.phone,
+                role: saved.role,
+                verified: true
+              };
+              try { localStorage.setItem("majestic_tcg_current_user", JSON.stringify(currentUser)); } catch (err) {}
+              updateNavAuthUI();
+              closeAuthModal();
+              showToast("¡Cuenta creada y guardada en Google Sheets!");
+            } else {
+              errEl.textContent = res.error || "No se pudo registrar en Google Sheets.";
+              errEl.classList.remove("hidden");
+            }
+          });
+          return;
+        }
 
         adminState.users.push(newUser);
         persistAdminData();
