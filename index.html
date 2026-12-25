@@ -3098,17 +3098,26 @@
     }
 
     function getRepoImageSelectHtml(targetInputId) {
-      const fallbackImgs = ["logo.jpg", "hero.jpg", "cartas.jpg", "forros.jpg", "deckboxes.jpg", "accesorios.jpg"];
-      const list = adminState.repoImages.length > 0
-        ? adminState.repoImages.map(img => img.path)
-        : fallbackImgs;
+      const fallbackImgs = [
+        { label: "logo.jpg", value: "logo.jpg" },
+        { label: "hero.jpg", value: "hero.jpg" },
+        { label: "cartas.jpg", value: "cartas.jpg" },
+        { label: "forros.jpg", value: "forros.jpg" },
+        { label: "deckboxes.jpg", value: "deckboxes.jpg" },
+        { label: "accesorios.jpg", value: "accesorios.jpg" }
+      ];
+      const cloudList = (adminState.repoImages || []).map(img => ({
+        label: img.name || img.id,
+        value: img.dataUrl || img.download_url || img.path
+      }));
+      const list = cloudList.length > 0 ? [...cloudList, ...fallbackImgs] : fallbackImgs;
       return `
         <div class="flex items-center gap-1.5 mt-1.5">
           <select data-repo-img-target="${targetInputId}" class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-obsidian-900 border border-obsidian-600 text-[11px] text-gray-300">
-            <option value="">-- Elegir imagen del repositorio (${list.length}) --</option>
-            ${list.map(p => `<option value="${p}">${p}</option>`).join("")}
+            <option value="">-- Elegir imagen (${cloudList.length > 0 ? cloudList.length + ' en Sheets' : list.length + ' base'}) --</option>
+            ${list.map(it => `<option value="${String(it.value).replace(/"/g, '&quot;')}">${it.label}</option>`).join("")}
           </select>
-          <button type="button" data-refresh-repo-imgs="1" title="Actualizar lista de imágenes del repo"
+          <button type="button" data-refresh-repo-imgs="1" title="Actualizar imágenes de Google Sheets"
             class="shrink-0 px-2.5 py-1.5 rounded-xl bg-obsidian-700 hover:bg-obsidian-600 text-[11px] text-gold-400 font-semibold">
             ↻
           </button>
@@ -3116,124 +3125,151 @@
       `;
     }
 
-    async function fetchRepoImages(folderPath = adminState.repoImagesFolder || "") {
-      const owner = (dbConfig.githubOwner || "majestic-tcg").trim();
-      const repo = (dbConfig.githubRepo || "catalog").trim();
-      const branch = (dbConfig.githubBranch || "main").trim();
-      const token = getGitHubToken().trim();
-      const cleanFolder = folderPath.trim().replace(/^\/+|\/+$/g, "");
+    async function compressImageToOptimalBase64(file) {
+      const dataUrlRaw = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("No se pudo leer el archivo de imagen."));
+        reader.readAsDataURL(file);
+      });
 
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("El archivo no es una imagen válida."));
+        el.src = dataUrlRaw;
+      });
+
+      const encodeAttempt = (maxSide, quality, mimePref) => {
+        let w = img.naturalWidth || img.width || 1;
+        let h = img.naturalHeight || img.height || 1;
+        if (w > maxSide || h > maxSide) {
+          const ratio = Math.min(maxSide / w, maxSide / h);
+          w = Math.max(1, Math.round(w * ratio));
+          h = Math.max(1, Math.round(h * ratio));
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        let url = canvas.toDataURL(mimePref, quality);
+        let actualMime = mimePref;
+        if (!url.startsWith("data:" + mimePref)) {
+          actualMime = "image/jpeg";
+          url = canvas.toDataURL("image/jpeg", quality);
+        }
+        return { dataUrl: url, mime: actualMime, width: w, height: h };
+      };
+
+      // Calidad óptima: WebP 1024px @ 0.82 (fallback JPEG si el navegador no soporta WebP)
+      let out = encodeAttempt(1024, 0.82, "image/webp");
+      // Si pesa más de ~135 KB en Base64, reducir suavemente para carga ultrarrápida en Sheets
+      if (out.dataUrl.length > 180000) {
+        out = encodeAttempt(820, 0.74, "image/webp");
+      }
+      if (out.dataUrl.length > 260000) {
+        out = encodeAttempt(680, 0.68, "image/jpeg");
+      }
+
+      const b64Part = out.dataUrl.split(",")[1] || "";
+      const approxBytes = Math.round((b64Part.length * 3) / 4);
+      const baseName = String(file.name || "imagen").replace(/\.[^.]+$/, "").trim().replace(/\s+/g, "-") || "imagen";
+      const ext = out.mime === "image/webp" ? "webp" : "jpg";
+
+      return {
+        name: `${baseName}.${ext}`,
+        mime: out.mime,
+        width: out.width,
+        height: out.height,
+        size: approxBytes,
+        dataUrl: out.dataUrl
+      };
+    }
+
+    async function fetchRepoImages() {
+      const apiUrl = getSheetsApiUrl();
       adminState.repoImagesLoading = true;
       adminState.repoImagesError = "";
       if (adminState.activeTab === "files") renderAdminTabContent();
 
       try {
-        const apiPath = cleanFolder ? `/${cleanFolder}` : "";
-        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents${apiPath}?ref=${encodeURIComponent(branch)}`;
-        const headers = { "Accept": "application/vnd.github+json" };
-        if (token) headers["Authorization"] = `Bearer ${token}`;
-
-        const res = await fetch(apiUrl, { headers });
-        if (!res.ok) {
-          const errObj = await res.json().catch(() => ({}));
-          throw new Error(errObj.message || `HTTP ${res.status}`);
+        const sep = apiUrl.includes("?") ? "&" : "?";
+        const res = await fetch(`${apiUrl}${sep}target=images&t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data || data.ok === false) {
+          throw new Error((data && data.error) || "No se pudo leer la pestaña Imagenes en Google Sheets.");
         }
-        const items = await res.json();
-        const imgExt = /\.(jpe?g|png|webp|gif|svg)$/i;
-        adminState.repoImages = Array.isArray(items)
-          ? items.filter(it => it.type === "file" && imgExt.test(it.name)).map(it => ({
-              name: it.name,
-              path: it.path,
-              sha: it.sha,
+        adminState.repoImages = Array.isArray(data.images)
+          ? data.images.map(it => ({
+              id: it.id,
+              name: it.name || it.id,
+              path: it.id,
+              mime: it.mime || "image/webp",
+              width: it.width || 0,
+              height: it.height || 0,
               size: it.size || 0,
-              download_url: it.download_url || it.path
+              updatedAt: it.updatedAt || "",
+              dataUrl: it.dataUrl || "",
+              download_url: it.dataUrl || ""
             }))
           : [];
       } catch (err) {
-        adminState.repoImagesError = err.message || "Error al listar archivos";
+        adminState.repoImagesError = err.message || "Error al listar imágenes de Google Sheets";
       } finally {
         adminState.repoImagesLoading = false;
         renderAdminTabContent();
       }
     }
 
-    async function uploadImageToRepo(file, folderPath = "") {
-      const token = getGitHubToken().trim();
-      const owner = (dbConfig.githubOwner || "majestic-tcg").trim();
-      const repo = (dbConfig.githubRepo || "catalog").trim();
-      const branch = (dbConfig.githubBranch || "main").trim();
-      if (!token) return { ok: false, error: "Falta tu GitHub Token en Base de Datos (puedes cargarlo con llave.txt)." };
-
-      const cleanFolder = folderPath.trim().replace(/^\/+|\/+$/g, "");
-      const safeName = file.name.trim().replace(/\s+/g, "-");
-      const targetPath = cleanFolder ? `${cleanFolder}/${safeName}` : safeName;
-      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${targetPath}`;
-      const headers = {
-        "Authorization": `Bearer ${token}`,
-        "Accept": "application/vnd.github+json",
-        "Content-Type": "application/json"
-      };
-
+    async function uploadImageToRepo(file) {
+      const apiUrl = getSheetsApiUrl();
       try {
-        let sha = null;
-        const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
-        if (checkRes.ok) {
-          const meta = await checkRes.json();
-          sha = meta.sha || null;
-        }
-
-        const buf = await file.arrayBuffer();
-        const bytes = new Uint8Array(buf);
-        let bin = "";
-        const chunk = 0x8000;
-        for (let i = 0; i < bytes.length; i += chunk) {
-          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
-        }
-        const contentB64 = btoa(bin);
-
-        const body = { message: `Subir imagen ${targetPath} desde Majestic Admin`, content: contentB64, branch };
-        if (sha) body.sha = sha;
-
-        const putRes = await fetch(apiUrl, { method: "PUT", headers, body: JSON.stringify(body) });
-        if (!putRes.ok) {
-          const errObj = await putRes.json().catch(() => ({}));
-          throw new Error(errObj.message || `HTTP ${putRes.status}`);
-        }
-        return { ok: true, path: targetPath };
+        const opt = await compressImageToOptimalBase64(file);
+        const res = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "upload_image",
+            name: opt.name,
+            mime: opt.mime,
+            width: opt.width,
+            height: opt.height,
+            size: opt.size,
+            dataUrl: opt.dataUrl
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error((data && data.error) || "Google Sheets rechazó la imagen.");
+        return { ok: true, image: data.image, size: opt.size, name: opt.name };
       } catch (err) {
-        return { ok: false, error: err.message || "Error al subir imagen" };
+        return { ok: false, error: err.message || "Error al optimizar/subir imagen" };
       }
     }
 
-    async function deleteImageFromRepo(imgPath, sha) {
-      const token = getGitHubToken().trim();
-      const owner = (dbConfig.githubOwner || "majestic-tcg").trim();
-      const repo = (dbConfig.githubRepo || "catalog").trim();
-      const branch = (dbConfig.githubBranch || "main").trim();
-      if (!token) return { ok: false, error: "Falta tu GitHub Token en Base de Datos." };
-
-      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${imgPath}`;
+    async function deleteImageFromRepo(imgId) {
+      const apiUrl = getSheetsApiUrl();
       try {
         const res = await fetch(apiUrl, {
-          method: "DELETE",
-          headers: {
-            "Authorization": `Bearer ${token}`,
-            "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ message: `Eliminar imagen ${imgPath} desde Majestic Admin`, sha, branch })
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "delete_image",
+            id: imgId
+          })
         });
-        if (!res.ok) {
-          const errObj = await res.json().catch(() => ({}));
-          throw new Error(errObj.message || `HTTP ${res.status}`);
-        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error((data && data.error) || "No se pudo eliminar la imagen.");
         return { ok: true };
       } catch (err) {
         return { ok: false, error: err.message || "Error al eliminar imagen" };
       }
     }
 
-    async function pullFromResourcesJson() {
+        async function pullFromResourcesJson() {
       const prodPath = (dbConfig.productsPath || "productos.json").trim();
       const postPath = (dbConfig.postsPath || "publicaciones.json").trim();
       const cfgPath = (dbConfig.configPath || "config.json").trim();
@@ -4689,28 +4725,24 @@
           </div>
         `;
       } else if (tab === "files") {
-        const hasToken = Boolean(getGitHubToken().trim());
         box.innerHTML = `
           <div class="space-y-5">
             <div class="p-4 sm:p-5 rounded-2xl bg-obsidian-800/70 border border-obsidian-700 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div class="space-y-1">
                 <h4 class="font-bold text-white text-sm flex items-center gap-2">
                   <i data-lucide="images" class="w-4 h-4 text-gold-400"></i>
-                  <span>Gestor de Imágenes del Repositorio (${dbConfig.githubOwner || 'majestic-tcg'}/${dbConfig.githubRepo || 'catalog'})</span>
+                  <span>Gestor de Imágenes (Google Sheets · Base64)</span>
                 </h4>
-                <p class="text-xs text-gray-400">Sube o elimina imágenes directamente en tu rama <code class="text-gold-400">${dbConfig.githubBranch || 'main'}</code>. Luego podrás elegirlas desde cualquier formulario.</p>
-                ${!hasToken ? '<p class="text-[11px] text-amber-300 font-semibold">Nota: Para subir o eliminar imágenes, carga tu token en Base de Datos (con <strong>llave.txt</strong>).</p>' : ''}
+                <p class="text-xs text-gray-400">Las imágenes se optimizan automáticamente (WebP/JPEG hasta 1024 px, calidad óptima) y se guardan fragmentadas en la pestaña <code class="text-gold-400">Imagenes</code> de tu hoja.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <input id="repo-folder-input" type="text" placeholder="Carpeta (vacío = raíz)" value="${adminState.repoImagesFolder || ''}"
-                  class="w-40 px-3 py-2 rounded-xl bg-obsidian-900 border border-obsidian-600 text-xs text-white" />
                 <button type="button" id="btn-repo-refresh" class="px-3.5 py-2 rounded-xl bg-obsidian-700 hover:bg-obsidian-600 text-xs font-semibold text-white">
                   ${adminState.repoImagesLoading ? 'Cargando...' : 'Actualizar lista'}
                 </button>
                 <label class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs cursor-pointer transition-colors">
                   <i data-lucide="upload" class="w-4 h-4"></i>
                   <span>Subir imagen</span>
-                  <input id="input-repo-img-upload" type="file" accept="image/*" multiple class="hidden" />
+                  <input id="input-repo-img-upload" type="file" multiple class="hidden" />
                 </label>
               </div>
             </div>
@@ -4718,33 +4750,36 @@
             ${adminState.repoImagesError ? `<div class="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-300">Error: ${adminState.repoImagesError}</div>` : ''}
 
             ${adminState.repoImagesLoading
-              ? `<div class="py-12 text-center text-sm text-gray-400">Consultando archivos del repositorio en GitHub...</div>`
+              ? `<div class="py-12 text-center text-sm text-gray-400">Cargando imágenes desde Google Sheets...</div>`
               : adminState.repoImages.length === 0
                 ? `<div class="py-12 text-center space-y-2 rounded-2xl bg-obsidian-800/40 border border-obsidian-700/70">
-                    <p class="text-sm font-bold text-white">No hay imágenes listadas aún</p>
-                    <p class="text-xs text-gray-400">Pulsa <strong>Actualizar lista</strong> o sube una imagen nueva.</p>
+                    <p class="text-sm font-bold text-white">No hay imágenes guardadas en Sheets aún</p>
+                    <p class="text-xs text-gray-400">Pulsa <strong>Subir imagen</strong> para optimizarla y guardarla en Base64.</p>
                   </div>`
                 : `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                     ${adminState.repoImages.map(img => {
                       const kb = Math.max(1, Math.round((img.size || 0) / 1024));
-                      const isConfirm = adminState.confirmDeletePath === img.path;
+                      const dims = (img.width && img.height) ? `${img.width}×${img.height} · ` : "";
+                      const fmt = String(img.mime || "").includes("webp") ? "WEBP" : "JPEG";
+                      const isConfirm = adminState.confirmDeletePath === img.id;
+                      const previewSrc = img.dataUrl || img.download_url || "";
                       return `
                         <div class="rounded-2xl bg-obsidian-800/70 border border-obsidian-700 overflow-hidden flex flex-col">
                           <div class="aspect-square bg-obsidian-950 overflow-hidden">
-                            <img src="${img.download_url}" alt="${img.name}" class="w-full h-full object-cover" />
+                            <img src="${previewSrc}" alt="${img.name}" class="w-full h-full object-cover" />
                           </div>
                           <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
                             <div>
-                              <p class="text-xs font-bold text-white truncate" title="${img.path}">${img.name}</p>
-                              <p class="text-[10px] text-gray-400">${kb} KB · ${img.path}</p>
+                              <p class="text-xs font-bold text-white truncate" title="${img.name}">${img.name}</p>
+                              <p class="text-[10px] text-gray-400">${fmt} · ${dims}${kb} KB</p>
                             </div>
                             <div class="flex items-center gap-1.5 pt-1">
-                              <button type="button" data-repo-copy="${img.path}" class="flex-1 py-1.5 px-2 rounded-lg bg-obsidian-700 hover:bg-obsidian-600 text-[11px] font-semibold text-gold-400">
-                                Copiar ruta
+                              <button type="button" data-repo-copy-id="${img.id}" class="flex-1 py-1.5 px-2 rounded-lg bg-obsidian-700 hover:bg-obsidian-600 text-[11px] font-semibold text-gold-400">
+                                Copiar Base64
                               </button>
                               ${isConfirm
-                                ? `<button type="button" data-repo-del-confirm="${img.path}" data-repo-sha="${img.sha}" class="py-1.5 px-2 rounded-lg bg-rose-500 text-[11px] font-bold text-white">Confirmar</button>`
-                                : `<button type="button" data-repo-del-ask="${img.path}" class="py-1.5 px-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-[11px] text-rose-300">Borrar</button>`
+                                ? `<button type="button" data-repo-del-confirm="${img.id}" class="py-1.5 px-2 rounded-lg bg-rose-500 text-[11px] font-bold text-white">Confirmar</button>`
+                                : `<button type="button" data-repo-del-ask="${img.id}" class="py-1.5 px-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-[11px] text-rose-300">Borrar</button>`
                               }
                             </div>
                           </div>
@@ -5569,20 +5604,18 @@
           if (targetInp) targetInp.value = e.target.value;
         } else if (e.target.id === "input-repo-img-upload" && e.target.files && e.target.files.length > 0) {
           const files = Array.from(e.target.files);
-          const folder = (document.getElementById("repo-folder-input")?.value || "").trim();
-          adminState.repoImagesFolder = folder;
           let okCount = 0;
           let lastErr = "";
           (async () => {
-            showToast(`Subiendo ${files.length} imagen(es) a GitHub...`);
+            showToast(`Optimizando y subiendo ${files.length} imagen(es) a Google Sheets...`);
             for (const f of files) {
-              const res = await uploadImageToRepo(f, folder);
+              const res = await uploadImageToRepo(f);
               if (res.ok) okCount++;
               else lastErr = res.error;
             }
             if (okCount > 0) {
-              showToast(`${okCount} imagen(es) subida(s) a GitHub`);
-              await fetchRepoImages(folder);
+              showToast(`${okCount} imagen(es) guardada(s) en Google Sheets`);
+              await fetchRepoImages();
             } else {
               showToast("Error al subir: " + lastErr, "error");
             }
@@ -5646,23 +5679,26 @@
       contentBox.addEventListener("click", async e => {
         const id = e.target.id;
         if (id === "btn-repo-refresh" || e.target.closest("[data-refresh-repo-imgs]")) {
-          const folderEl = document.getElementById("repo-folder-input");
-          if (folderEl) adminState.repoImagesFolder = folderEl.value.trim();
-          await fetchRepoImages(adminState.repoImagesFolder || "");
-          showToast("Lista de imágenes actualizada");
+          await fetchRepoImages();
+          showToast("Imágenes actualizadas desde Google Sheets");
+        } else if (e.target.dataset.repoCopyId) {
+          const found = (adminState.repoImages || []).find(it => it.id === e.target.dataset.repoCopyId);
+          if (found && found.dataUrl) {
+            copyTextFallback(found.dataUrl);
+            showToast("Imagen Base64 copiada al portapapeles");
+          }
         } else if (e.target.dataset.repoCopy) {
           copyTextFallback(e.target.dataset.repoCopy);
         } else if (e.target.dataset.repoDelAsk) {
           adminState.confirmDeletePath = e.target.dataset.repoDelAsk;
           renderAdminTabContent();
         } else if (e.target.dataset.repoDelConfirm) {
-          const imgPath = e.target.dataset.repoDelConfirm;
-          const sha = e.target.dataset.repoSha;
+          const imgId = e.target.dataset.repoDelConfirm;
           adminState.confirmDeletePath = null;
-          const res = await deleteImageFromRepo(imgPath, sha);
+          const res = await deleteImageFromRepo(imgId);
           if (res.ok) {
-            showToast("Imagen eliminada del repositorio");
-            await fetchRepoImages(adminState.repoImagesFolder || "");
+            showToast("Imagen eliminada de Google Sheets");
+            await fetchRepoImages();
           } else {
             showToast("Error al eliminar: " + res.error, "error");
           }
