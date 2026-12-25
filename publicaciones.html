@@ -205,6 +205,7 @@
     const pubState = {
       posts: [],
       links: [],
+      imageRefs: {},
       themes: [],
       activeThemeId: "obsidian-gold",
       cupRate: 985,
@@ -212,6 +213,44 @@
       search: "",
       sort: "newest"
     };
+
+    let _pubImgsFetched = false;
+    function resolvePostImage(val) {
+      const raw = String(val || "").trim();
+      if (!raw) return "";
+      if (raw.startsWith("sheetimg:")) {
+        const refId = raw.slice(9).trim();
+        if (refId && pubState.imageRefs && pubState.imageRefs[refId]) {
+          return pubState.imageRefs[refId];
+        }
+        return "";
+      }
+      return raw;
+    }
+
+    async function hydrateMissingSheetImages() {
+      if (_pubImgsFetched) return;
+      const missing = (pubState.posts || []).some(p => {
+        const raw = String(p && p.image || "").trim();
+        return raw.startsWith("sheetimg:") && !pubState.imageRefs[raw.slice(9).trim()];
+      });
+      if (!missing) return;
+      const sheetsUrl = getPubSheetsApiUrl();
+      if (!sheetsUrl) return;
+      _pubImgsFetched = true;
+      try {
+        const sep = sheetsUrl.includes("?") ? "&" : "?";
+        const res = await fetch(`${sheetsUrl}${sep}target=images&t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && Array.isArray(data.images)) {
+          data.images.forEach(it => {
+            if (it && it.id && it.dataUrl) pubState.imageRefs[it.id] = it.dataUrl;
+          });
+          renderPosts();
+        }
+      } catch (e) {}
+    }
 
     function applyTheme(theme) {
       if (!theme || !theme.colors) return;
@@ -234,6 +273,9 @@
       if (!data) return;
       if (Array.isArray(data.posts)) pubState.posts = data.posts;
       if (Array.isArray(data.links)) pubState.links = data.links;
+      if (data.imageRefs && typeof data.imageRefs === "object") {
+        pubState.imageRefs = { ...(pubState.imageRefs || {}), ...data.imageRefs };
+      }
       if (Array.isArray(data.themes)) pubState.themes = data.themes;
       if (data.activeThemeId) pubState.activeThemeId = data.activeThemeId;
       if (data.cupRate) pubState.cupRate = Number(data.cupRate) || 985;
@@ -245,6 +287,7 @@
       if (activeTheme) applyTheme(activeTheme);
       renderPosts();
       renderLinks();
+      hydrateMissingSheetImages();
 
       if (location.hash.startsWith("#post=")) {
         const pid = location.hash.slice(6);
@@ -283,7 +326,7 @@
         <article class="rounded-2xl bg-obsidian-800/80 border border-obsidian-700 hover:border-gold-500/40 transition-colors overflow-hidden flex flex-col justify-between">
           ${p.image ? `
             <div data-open-post="${p.id}" class="aspect-[16/9] bg-obsidian-950 overflow-hidden cursor-pointer">
-              <img src="${p.image}" alt="${p.title}" onerror="this.parentElement.style.display='none';" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
+              <img src="${resolvePostImage(p.image)}" alt="${p.title}" onerror="this.parentElement.style.display='none';" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
             </div>
           ` : ''}
           <div class="p-6 flex-1 flex flex-col justify-between gap-4">
@@ -337,7 +380,7 @@
       document.getElementById("post-modal-body").innerHTML = `
         ${p.image ? `
           <div class="rounded-2xl overflow-hidden bg-obsidian-950 max-h-72 border border-obsidian-700/80">
-            <img src="${p.image}" alt="${p.title}" onerror="this.parentElement.style.display='none';" class="w-full h-full max-h-72 object-cover" />
+            <img src="${resolvePostImage(p.image)}" alt="${p.title}" onerror="this.parentElement.style.display='none';" class="w-full h-full max-h-72 object-cover" />
           </div>
         ` : ''}
         <div class="flex flex-wrap items-center gap-2.5 pr-10">
